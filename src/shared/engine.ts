@@ -332,7 +332,7 @@ export function simulateDispatch(
         if (!firstError) {
           const msg =
             track === 'BLOCK'
-              ? `${tr.id.toUpperCase()} train hit a rock barrier at ${coordLabel(nr, nc)} (tick ${tick}).`
+              ? `${tr.id.toUpperCase()} train hit a closed barricade at ${coordLabel(nr, nc)} (tick ${tick}).`
               : track === 'EMPTY'
                 ? `${tr.id.toUpperCase()} train derailed — missing rail at ${coordLabel(nr, nc)} (tick ${tick}).`
                 : `${tr.id.toUpperCase()} train derailed — misaligned rail at ${coordLabel(nr, nc)} (tick ${tick}).`;

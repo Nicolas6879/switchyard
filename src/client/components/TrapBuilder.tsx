@@ -179,7 +179,7 @@ export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, o
         {mode === 'DESIGN' ? (
           <div className="palette-row">
             <button className={`tool-btn ${brush === 'BLOCK' ? 'active' : ''}`} onClick={() => setBrush('BLOCK')}>
-              ⛰️ Barrier
+              🚧 Barricade
             </button>
             <button className={`tool-btn ${brush === 'RED_S' ? 'active' : ''}`} onClick={() => setBrush('RED_S')}>
               🔴 Depot (tap=rotate)

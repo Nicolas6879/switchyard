@@ -340,21 +340,39 @@ export const RailBoard: React.FC<RailBoardProps> = ({
                   </text>
                 )}
 
-                {/* Rock Barrier */}
+                {/* Unmistakable Striped Railway Hazard Barricade (Impassable) */}
                 {isBlock && (
-                  <g>
-                    <polygon
-                      points={`${x + 16},${y + 54} ${x + 30},${y + 22} ${x + 48},${y + 26} ${x + 60},${y + 54}`}
-                      fill="#7A869A"
-                      stroke="#4E5B70"
-                      strokeWidth="2"
-                      strokeLinejoin="round"
+                  <g pointerEvents="none">
+                    {/* Subtle diagonal caution hatch across blocked tile */}
+                    <rect
+                      x={x + 5}
+                      y={y + 5}
+                      width={CELL - 10}
+                      height={CELL - 10}
+                      rx={8}
+                      fill="#E5DBC9"
+                      stroke="#B8AA92"
+                      strokeWidth="1.5"
+                      strokeDasharray="4 3"
                     />
-                    <polygon
-                      points={`${x + 30},${y + 22} ${x + 40},${y + 54} ${x + 60},${y + 54} ${x + 48},${y + 26}`}
-                      fill="#627086"
-                    />
-                    <line x1={x + 22} y1={y + 60} x2={x + 54} y2={y + 60} stroke="#A99F8C" strokeWidth="2.5" strokeLinecap="round" />
+                    <line x1={x + 12} y1={y + 64} x2={x + 64} y2={y + 12} stroke="#C9BFA9" strokeWidth="2" />
+                    <line x1={x + 12} y1={y + 38} x2={x + 38} y2={y + 12} stroke="#C9BFA9" strokeWidth="2" />
+                    <line x1={x + 38} y1={y + 64} x2={x + 64} y2={y + 38} stroke="#C9BFA9" strokeWidth="2" />
+
+                    {/* Steel Barricade Legs */}
+                    <rect x={x + 17} y={y + 42} width={7} height={20} rx={2} fill="#16233B" />
+                    <rect x={x + 52} y={y + 42} width={7} height={20} rx={2} fill="#16233B" />
+                    <line x1={x + 13} y1={y + 62} x2={x + 63} y2={y + 62} stroke="#16233B" strokeWidth="3.5" strokeLinecap="round" />
+
+                    {/* Bold Amber & Navy Hazard Beam */}
+                    <rect x={x + 10} y={y + 22} width={56} height={22} rx={5} fill="#F5B82E" stroke="#16233B" strokeWidth="2.5" />
+                    <polygon points={`${x + 16},${y + 23} ${x + 25},${y + 23} ${x + 18},${y + 43} ${x + 11},${y + 43}`} fill="#16233B" />
+                    <polygon points={`${x + 32},${y + 23} ${x + 41},${y + 23} ${x + 34},${y + 43} ${x + 25},${y + 43}`} fill="#16233B" />
+                    <polygon points={`${x + 48},${y + 23} ${x + 57},${y + 23} ${x + 50},${y + 43} ${x + 41},${y + 43}`} fill="#16233B" />
+
+                    {/* Red "No Entry" Stop Disc */}
+                    <circle cx={x + CELL / 2} cy={y + 33} r={10.5} fill="#E04A2F" stroke="#FFFDF8" strokeWidth="2" />
+                    <rect x={x + CELL / 2 - 5.5} y={y + 31.2} width={11} height={3.6} rx={1.5} fill="#FFFDF8" />
                   </g>
                 )}
 
