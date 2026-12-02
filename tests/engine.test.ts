@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildTracksFromPaths,
+  computeDragPatch,
   coordLabel,
   countPlayerTracks,
+  expandOrthogonalStep,
   nextTrackRotation,
   routeThroughTrack,
   simulateDispatch,
@@ -259,4 +261,33 @@ test('buildSpoilerFreeComment formats crash stories cleanly with zero spoilers',
   assert.match(md, /⚡ → ✅/);
   assert.match(md, /C3/);
   assert.doesNotMatch(md, /solutionTracks/i);
+});
+
+test('computeDragPatch paints the starting empty tile, snaps curves to depots, and bridges fast diagonal swipes', () => {
+  const level = makeSimpleTwoTrainLevel();
+  // Start dragging from an EMPTY cell (2,1) (right next to Red depot (2,0)->E) UP to (1,1) then (1,2)
+  const patch = computeDragPatch(level, {}, [
+    { r: 2, c: 1 },
+    { r: 1, c: 1 },
+    { r: 1, c: 2 },
+  ]);
+  // Start tile (2,1) MUST be painted AND snapped to Red depot on West -> curve NW!
+  assert.equal(patch['2,1'], 'NW');
+  assert.equal(patch['1,1'], 'SE');
+  assert.equal(patch['1,2'], 'H');
+
+  // Crossing an existing perpendicular track automatically merges into CROSS
+  const crossPatch = computeDragPatch(level, { '2,2': 'H' }, [
+    { r: 1, c: 2 },
+    { r: 2, c: 2 },
+    { r: 3, c: 2 },
+  ]);
+  assert.equal(crossPatch['1,2'], 'V');
+  assert.equal(crossPatch['2,2'], 'CROSS');
+  assert.equal(crossPatch['3,2'], 'V');
+
+  // Fast diagonal pointer jump from (2,1) -> (1,2) bridges orthogonally in 2 steps
+  const bridged = expandOrthogonalStep(level, { r: 2, c: 1 }, { r: 1, c: 2 });
+  assert.equal(bridged.length, 2);
+  assert.deepEqual(bridged[1], { r: 1, c: 2 });
 });

@@ -151,7 +151,13 @@ function GameApp() {
 
   const handleTracksPatch = (patch: Record<string, TrackType>) => {
     railAudio.clickTrack();
-    updateLineTracks((prev) => ({ ...prev, ...patch }));
+    updateLineTracks((prev) => {
+      const next = { ...prev, ...patch };
+      for (const [k, v] of Object.entries(next)) {
+        if (!v || v === 'EMPTY') delete next[k];
+      }
+      return next;
+    });
   };
 
   const applyHint = () => {

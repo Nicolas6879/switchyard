@@ -217,7 +217,13 @@ export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, o
             if (mode !== 'PROVE') return;
             setVerified(false);
             railAudio.clickTrack();
-            setSolutionTracks((prev) => ({ ...prev, ...patch }));
+            setSolutionTracks((prev) => {
+              const next = { ...prev, ...patch };
+              for (const [k, v] of Object.entries(next)) {
+                if (!v || v === 'EMPTY') delete next[k];
+              }
+              return next;
+            });
           }}
         />
       </div>

@@ -1,11 +1,11 @@
 import React, { useRef } from 'react';
 import {
+  computeDragPatch,
   coordLabel,
-  directionBetween,
+  expandOrthogonalStep,
   GRID_COLS,
   isFixedCell,
   posKey,
-  trackForPorts,
 } from '../../shared/engine.ts';
 import type {
   CrashHeatmapData,
@@ -155,6 +155,7 @@ export const RailBoard: React.FC<RailBoardProps> = ({
   onTracksPatch,
 }) => {
   const dragPathRef = useRef<GridPos[]>([]);
+  const baseTracksRef = useRef<Record<string, TrackType>>({});
   const isDraggingRef = useRef(false);
   const didDragMoveRef = useRef(false);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -174,48 +175,20 @@ export const RailBoard: React.FC<RailBoardProps> = ({
     return { r, c };
   };
 
-  const applyDragSegment = (path: GridPos[]) => {
-    if (path.length < 2) return;
-    const patch: Record<string, TrackType> = {};
-    for (let i = 1; i < path.length; i++) {
-      const cur = path[i];
-      const prev = path[i - 1];
-      const next = path[i + 1];
-      if (isFixedCell(level, cur.r, cur.c)) continue;
-      const k = posKey(cur.r, cur.c);
-      const dPrev = directionBetween(cur, prev);
-      if (!dPrev) continue;
-      if (next) {
-        const dNext = directionBetween(cur, next);
-        if (dNext && dNext !== dPrev) {
-          patch[k] = trackForPorts(dPrev, dNext, patch[k] ?? tracks[k]);
-        }
-      } else {
-        // Tail cell of drag: orient straight along entry direction
-        const straight: TrackType = dPrev === 'E' || dPrev === 'W' ? 'H' : 'V';
-        const existing = patch[k] ?? tracks[k];
-        if ((existing === 'H' && straight === 'V') || (existing === 'V' && straight === 'H')) {
-          patch[k] = 'CROSS';
-        } else {
-          patch[k] = straight;
-        }
-      }
-    }
-    if (Object.keys(patch).length > 0) {
-      onTracksPatch(patch);
-    }
-  };
-
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (isPlaying) return;
     const pos = cellFromPointer(e.clientX, e.clientY);
     if (!pos) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
     if (e.button === 2 || tool === 'ERASE') {
+      isDraggingRef.current = true;
+      didDragMoveRef.current = true;
       onCellErase(pos.r, pos.c);
       return;
     }
     isDraggingRef.current = true;
     didDragMoveRef.current = false;
+    baseTracksRef.current = { ...tracks };
     dragPathRef.current = [pos];
   };
 
@@ -223,27 +196,68 @@ export const RailBoard: React.FC<RailBoardProps> = ({
     if (isPlaying || !isDraggingRef.current) return;
     const pos = cellFromPointer(e.clientX, e.clientY);
     if (!pos) return;
-    const path = dragPathRef.current;
-    const last = path[path.length - 1];
-    if (!last || (last.r === pos.r && last.c === pos.c)) return;
-    // Only connect orthogonal neighbors
-    if (Math.abs(last.r - pos.r) + Math.abs(last.c - pos.c) !== 1) return;
-    didDragMoveRef.current = true;
-    if (tool === 'ERASE') {
+
+    if (tool === 'ERASE' || (e.buttons & 2) === 2) {
       onCellErase(pos.r, pos.c);
       return;
     }
-    const nextPath = [...path, pos];
+
+    const path = dragPathRef.current;
+    const last = path[path.length - 1];
+    if (!last || (last.r === pos.r && last.c === pos.c)) return;
+
+    didDragMoveRef.current = true;
+
+    // Backtracking: dragging back onto the previous tile smoothly pops the tail
+    if (path.length >= 2) {
+      const prev = path[path.length - 2];
+      if (prev.r === pos.r && prev.c === pos.c) {
+        const poppedKey = posKey(last.r, last.c);
+        const trimmed = path.slice(0, -1);
+        dragPathRef.current = trimmed;
+        if (tool === 'AUTO') {
+          const patch = computeDragPatch(level, baseTracksRef.current, trimmed);
+          const restored: TrackType = baseTracksRef.current[poppedKey] ?? 'EMPTY';
+          onTracksPatch({ [poppedKey]: restored, ...patch });
+        }
+        return;
+      }
+    }
+
+    // Bridge fast pointer jumps or diagonal corner swipes into clean orthogonal steps
+    const bridged = expandOrthogonalStep(level, last, pos);
+    if (bridged.length === 0) return;
+
+    const nextPath = [...path, ...bridged];
     dragPathRef.current = nextPath;
+
     if (tool === 'AUTO') {
-      applyDragSegment(nextPath);
-    } else if (!isFixedCell(level, pos.r, pos.c)) {
-      onTracksPatch({ [posKey(pos.r, pos.c)]: tool });
+      const patch = computeDragPatch(level, baseTracksRef.current, nextPath);
+      if (Object.keys(patch).length > 0) {
+        onTracksPatch(patch);
+      }
+    } else {
+      const manualPatch: Record<string, TrackType> = {};
+      for (const cell of [path[0], ...bridged]) {
+        if (!isFixedCell(level, cell.r, cell.c)) {
+          manualPatch[posKey(cell.r, cell.c)] = tool;
+        }
+      }
+      if (Object.keys(manualPatch).length > 0) {
+        onTracksPatch(manualPatch);
+      }
     }
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e?: React.PointerEvent<SVGSVGElement>) => {
     if (!isDraggingRef.current) return;
+    if (e) {
+      try {
+        e.currentTarget.releasePointerCapture?.(e.pointerId);
+      } catch {
+        // ignore if not captured
+      }
+    }
     const path = dragPathRef.current;
     const wasClick = !didDragMoveRef.current && path.length === 1;
     isDraggingRef.current = false;

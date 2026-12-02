@@ -518,3 +518,124 @@ export function buildTracksFromPaths(
   }
   return map;
 }
+
+/**
+ * Bridges fast mouse/touch pointer jumps (diagonal corners or skipped cells) into
+ * clean orthogonal steps while avoiding blocked tiles when possible.
+ */
+export function expandOrthogonalStep(
+  level: LevelSpec,
+  from: GridPos,
+  to: GridPos
+): GridPos[] {
+  const steps: GridPos[] = [];
+  let cur = { ...from };
+  const isBlocked = (r: number, c: number) => level.blocks.some((b) => b.r === r && b.c === c);
+
+  let guard = 0;
+  while ((cur.r !== to.r || cur.c !== to.c) && guard < 12) {
+    guard++;
+    const dr = to.r - cur.r;
+    const dc = to.c - cur.c;
+    const candR: GridPos | null = dr !== 0 ? { r: cur.r + Math.sign(dr), c: cur.c } : null;
+    const candC: GridPos | null = dc !== 0 ? { r: cur.r, c: cur.c + Math.sign(dc) } : null;
+
+    let pick: GridPos | null = null;
+    if (candR && candC) {
+      // Diagonal jump: prefer the non-blocked intermediate cell
+      if (!isBlocked(candR.r, candR.c) && isBlocked(candC.r, candC.c)) pick = candR;
+      else if (!isBlocked(candC.r, candC.c) && isBlocked(candR.r, candR.c)) pick = candC;
+      else pick = Math.abs(dc) >= Math.abs(dr) ? candC : candR;
+    } else {
+      pick = candR ?? candC;
+    }
+
+    if (!pick) break;
+    steps.push(pick);
+    cur = pick;
+  }
+  return steps;
+}
+
+/**
+ * Finds an adjacent port on an already-placed track or fixed depot/station that points into `cell`,
+ * so dragging starting from an empty tile seamlessly snaps to the track/depot right next to it!
+ */
+function findSnapNeighborDir(
+  level: LevelSpec,
+  tracks: Record<string, TrackType>,
+  cell: GridPos,
+  excludeDir: Direction,
+  allowDepot: boolean
+): Direction | null {
+  const dirs: Direction[] = ['N', 'E', 'S', 'W'];
+  for (const dir of dirs) {
+    if (dir === excludeDir) continue;
+    const nr = cell.r + DIR_DELTA[dir].r;
+    const nc = cell.c + DIR_DELTA[dir].c;
+    if (!inBounds(nr, nc, level.rows, level.cols)) continue;
+
+    // Snap to a train launchpad pointing directly into this cell (start of drag only)
+    if (allowDepot) {
+      const depot = level.trains.find(
+        (t) => t.start.r === nr && t.start.c === nc && t.start.dir === OPPOSITE_DIR[dir]
+      );
+      if (depot) return dir;
+    }
+
+    // Snap to a destination station right next to this cell
+    const station = level.trains.find((t) => t.goal.r === nr && t.goal.c === nc);
+    if (station) return dir;
+
+    // Snap to an existing track tile that has an open port facing this cell
+    const neighborTrack = level.fixedTracks?.[posKey(nr, nc)] ?? tracks[posKey(nr, nc)];
+    if (neighborTrack && neighborTrack !== 'EMPTY' && neighborTrack !== 'BLOCK') {
+      if (routeThroughTrack(neighborTrack, dir) !== null) return dir;
+    }
+  }
+  return null;
+}
+
+/**
+ * Computes the updated TrackType patch for an entire drag stroke, including:
+ *  - Painting the START cell path[0] (snapping to adjacent depots/tracks if empty!)
+ *  - Painting every interior bend/straight and auto-merging perpendiculars into CROSS
+ *  - Painting the END cell path[last] (snapping to adjacent stations/tracks!)
+ */
+export function computeDragPatch(
+  level: LevelSpec,
+  baseTracks: Record<string, TrackType>,
+  path: GridPos[]
+): Record<string, TrackType> {
+  if (path.length < 2) return {};
+  const patch: Record<string, TrackType> = {};
+
+  const getExisting = (k: string): TrackType | undefined => patch[k] ?? baseTracks[k];
+
+  for (let i = 0; i < path.length; i++) {
+    const cur = path[i];
+    if (isFixedCell(level, cur.r, cur.c)) continue;
+    const k = posKey(cur.r, cur.c);
+    const prev = i > 0 ? path[i - 1] : null;
+    const next = i < path.length - 1 ? path[i + 1] : null;
+
+    const dPrev = prev ? directionBetween(cur, prev) : null;
+    const dNext = next ? directionBetween(cur, next) : null;
+
+    if (dPrev && dNext && dPrev !== dNext) {
+      patch[k] = trackForPorts(dPrev, dNext, getExisting(k));
+    } else if (!dPrev && dNext) {
+      // START cell of the drag! Snap to adjacent depot/track if present, else straight along drag direction
+      const snap = findSnapNeighborDir(level, baseTracks, cur, dNext, true);
+      const otherDir = snap ?? OPPOSITE_DIR[dNext];
+      patch[k] = trackForPorts(otherDir, dNext, getExisting(k));
+    } else if (dPrev && !dNext) {
+      // END cell of the drag! Snap to adjacent station/track if present, else straight along entry
+      const snap = findSnapNeighborDir(level, baseTracks, cur, dPrev, false);
+      const otherDir = snap ?? OPPOSITE_DIR[dPrev];
+      patch[k] = trackForPorts(dPrev, otherDir, getExisting(k));
+    }
+  }
+
+  return patch;
+}
