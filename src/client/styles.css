@@ -38,13 +38,41 @@ button {
   cursor: pointer;
 }
 
-/* Splash Screen (inline inside Reddit feed) */
+/* Pure GPU CSS Animations for Inline Reddit Feed Splash (Zero JS Timers) */
+@keyframes splashTrainH {
+  0% { transform: translate3d(28px, 80px, 0); }
+  100% { transform: translate3d(412px, 80px, 0); }
+}
+
+@keyframes splashTrainV {
+  0% { transform: translate3d(220px, 16px, 0); }
+  100% { transform: translate3d(220px, 144px, 0); }
+}
+
+@keyframes splashPulse {
+  0%, 38%, 62%, 100% { opacity: 0.15; transform: scale(0.92); }
+  48%, 52% { opacity: 1; transform: scale(1.06); }
+}
+
+.splash-train-h {
+  animation: splashTrainH 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.splash-train-v {
+  animation: splashTrainV 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.splash-ring-pulse {
+  transform-origin: 220px 80px;
+  animation: splashPulse 2.8s ease-in-out infinite;
+}
+
 .splash-wrap {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: 14px;
   background:
     radial-gradient(circle at 12% 16%, rgba(224, 74, 47, 0.1), transparent 42%),
     radial-gradient(circle at 88% 82%, rgba(29, 111, 216, 0.12), transparent 45%),
@@ -53,32 +81,32 @@ button {
 
 .splash-card {
   width: 100%;
-  max-width: 540px;
+  max-width: 520px;
   background: var(--card);
   border: 1.5px solid var(--line);
   border-radius: 18px;
-  padding: 22px;
+  padding: 20px;
   box-shadow: 0 18px 42px rgba(22, 35, 59, 0.1);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .splash-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .brand-row {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
 }
 
 .brand-title {
-  font-size: 1.3rem;
+  font-size: 1.22rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1.05;
@@ -90,24 +118,25 @@ button {
 
 .brand-sub {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
+  gap: 5px;
+  padding: 4px 9px;
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.71rem;
   font-weight: 700;
   border: 1px solid var(--line);
   background: var(--paper);
   color: var(--navy);
+  white-space: nowrap;
 }
 
 .pill-danger {
@@ -131,14 +160,14 @@ button {
 .splash-stage {
   background: var(--navy);
   border-radius: 14px;
-  padding: 14px;
+  padding: 12px;
   position: relative;
   overflow: hidden;
   border: 1px solid #2b3f63;
 }
 
 .splash-hook {
-  font-size: 1.08rem;
+  font-size: 1.02rem;
   font-weight: 700;
   line-height: 1.35;
   color: var(--navy);
@@ -154,19 +183,19 @@ button {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 9px 10px;
+  padding: 8px;
   text-align: center;
 }
 
 .stat-val {
   font-family: var(--font-mono);
-  font-size: 1.02rem;
+  font-size: 0.98rem;
   font-weight: 800;
   color: var(--navy);
 }
 
 .stat-lbl {
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   color: var(--muted);
   margin-top: 2px;
 }
@@ -176,13 +205,13 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  border-radius: 11px;
+  gap: 6px;
+  border-radius: 10px;
   font-weight: 700;
-  font-size: 0.9rem;
-  padding: 10px 16px;
+  font-size: 0.88rem;
+  padding: 9px 14px;
   border: 1.5px solid transparent;
-  transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.1s ease, background 0.15s ease;
 }
 
 .btn:active {
@@ -197,7 +226,7 @@ button {
 .btn-primary {
   background: var(--red);
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(224, 74, 47, 0.28);
+  box-shadow: 0 5px 14px rgba(224, 74, 47, 0.25);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -209,10 +238,6 @@ button {
   color: #f6f2e9;
 }
 
-.btn-navy:hover:not(:disabled) {
-  background: var(--navy-soft);
-}
-
 .btn-outline {
   background: var(--card);
   border-color: var(--line);
@@ -221,7 +246,6 @@ button {
 
 .btn-outline:hover:not(:disabled) {
   background: var(--paper);
-  border-color: #c2b7a2;
 }
 
 .btn-green {
@@ -230,49 +254,49 @@ button {
 }
 
 .btn-sm {
-  padding: 6px 11px;
-  font-size: 0.78rem;
-  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 0.77rem;
+  border-radius: 8px;
 }
 
 /* Main Expanded Game Layout */
 .app-shell {
   max-width: 1020px;
   margin: 0 auto;
-  padding: 12px 14px 28px;
+  padding: 10px 12px 22px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .topbar {
   background: var(--card);
   border: 1.5px solid var(--line);
-  border-radius: 14px;
-  padding: 10px 14px;
+  border-radius: 13px;
+  padding: 8px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .nav-tabs {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   background: var(--paper);
-  padding: 4px;
-  border-radius: 10px;
+  padding: 3px;
+  border-radius: 9px;
   border: 1px solid var(--line);
 }
 
 .nav-tab {
-  padding: 6px 12px;
-  border-radius: 7px;
+  padding: 5px 10px;
+  border-radius: 6px;
   border: none;
   background: transparent;
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   color: var(--muted);
 }
 
@@ -284,43 +308,37 @@ button {
 .game-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(270px, 0.85fr);
-  gap: 14px;
+  gap: 12px;
   align-items: start;
-}
-
-@media (max-width: 780px) {
-  .game-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .panel {
   background: var(--card);
   border: 1.5px solid var(--line);
-  border-radius: 16px;
-  padding: 14px;
+  border-radius: 15px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .line-stepper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 6px;
 }
 
 .line-step {
   border: 1.5px solid var(--line);
   background: var(--paper);
-  border-radius: 10px;
-  padding: 7px 10px;
+  border-radius: 9px;
+  padding: 6px 8px;
   text-align: left;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  font-size: 0.78rem;
+  gap: 4px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -339,10 +357,10 @@ button {
 
 .board-frame {
   position: relative;
-  border-radius: 14px;
+  border-radius: 13px;
   background: #efe9dc;
   border: 2px solid #d2c8b4;
-  padding: 10px;
+  padding: 8px;
   user-select: none;
   touch-action: none;
 }
@@ -358,10 +376,40 @@ button {
   40%, 60% { transform: translate3d(5px, 0, 0); }
 }
 
+/* Floating In-Board Result Toast (keeps Crash Reason & Next Sector above the fold on 390px mobile!) */
+.board-toast {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  border-radius: 11px;
+  padding: 8px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(22, 35, 59, 0.22);
+}
+
+.board-toast-crash {
+  background: rgba(253, 236, 232, 0.96);
+  border: 1.5px solid #e04a2f;
+  color: #8f2210;
+}
+
+.board-toast-win {
+  background: rgba(231, 246, 240, 0.97);
+  border: 1.5px solid #0d8a61;
+  color: #06573c;
+}
+
 .palette-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   align-items: center;
 }
 
@@ -370,15 +418,15 @@ button {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-width: 38px;
-  height: 36px;
-  padding: 0 9px;
-  border-radius: 9px;
+  min-width: 35px;
+  height: 33px;
+  padding: 0 8px;
+  border-radius: 8px;
   border: 1.5px solid var(--line);
   background: var(--paper);
   color: var(--navy);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -389,14 +437,14 @@ button {
 }
 
 .banner {
-  border-radius: 11px;
-  padding: 10px 12px;
-  font-size: 0.84rem;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 0.81rem;
   line-height: 1.4;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .banner-crash {
@@ -420,13 +468,13 @@ button {
 .lb-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.82rem;
+  font-size: 0.81rem;
 }
 
 .lb-table th {
   text-align: left;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   text-transform: uppercase;
   color: var(--muted);
   padding: 6px 8px;
@@ -434,33 +482,61 @@ button {
 }
 
 .lb-table td {
-  padding: 8px;
+  padding: 7px 8px;
   border-bottom: 1px solid #ede6d8;
 }
 
 .lb-table tr.me {
-  background: rgba(245, 184, 46, 0.16);
+  background: rgba(245, 184, 46, 0.18);
   font-weight: 700;
 }
 
 .share-box {
   background: var(--navy);
   color: #f6f2e9;
-  border-radius: 12px;
-  padding: 12px;
+  border-radius: 11px;
+  padding: 11px;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
-  line-height: 1.5;
+  font-size: 0.74rem;
+  line-height: 1.48;
   white-space: pre-wrap;
 }
 
 .input-field {
   width: 100%;
-  padding: 9px 11px;
-  border-radius: 9px;
+  padding: 8px 10px;
+  border-radius: 8px;
   border: 1.5px solid var(--line);
   background: var(--paper);
   color: var(--navy);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 600;
+}
+
+/* Mobile 390px Optimization: Compact Header + Sticky Action Bar + Zero Scroll Required */
+@media (max-width: 780px) {
+  .game-grid {
+    grid-template-columns: 1fr;
+  }
+  .app-shell {
+    padding: 6px 8px 18px;
+    gap: 7px;
+  }
+  .topbar {
+    padding: 6px 9px;
+    gap: 6px;
+  }
+  .brand-title {
+    font-size: 1.02rem;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .panel {
+    padding: 9px;
+    gap: 8px;
+  }
+  .board-frame {
+    padding: 5px;
+  }
 }

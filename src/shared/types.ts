@@ -24,30 +24,73 @@ export interface TrainSpec {
   color: string;
   start: GridPos & { dir: Direction };
   goal: GridPos;
+  /** Tick on which the train leaves its depot (default 0 = leaves on tick 1). */
+  departTick?: number;
 }
 
-export interface LevelSpec {
+export interface WaypointSpec {
+  r: number;
+  c: number;
+  trainId: TrainId;
+}
+
+export interface FlipSwitchSpec {
   id: string;
-  lineIndex: number; // 0 = Local, 1 = Express, 2 = Grand Central
+  r: number;
+  c: number;
+  stateA: TrackType;
+  stateB: TrackType;
+}
+
+export interface GatePairSpec {
+  id: string;
+  color: string;
+  trigger: GridPos;
+  gate: GridPos;
+}
+
+export type MechanicTag =
+  | 'CROSSING'
+  | 'WAYPOINT'
+  | 'FLIP_SWITCH'
+  | 'SIGNAL_GATE'
+  | 'STAGGERED'
+  | 'FIXED_RAIL';
+
+/**
+ * Public level payload sent to the browser.
+ * NEVER contains solutionTracks or obviousTrapTracks (zero client-side spoilers/cheats).
+ */
+export interface PublicLevelSpec {
+  id: string;
+  lineIndex: number;
   title: string;
-  subtitle: string;
+  mechanicBadge: string;
+  mechanics: MechanicTag[];
   rows: number;
   cols: number;
   blocks: GridPos[];
   fixedTracks?: Record<string, TrackType>;
+  waypoints?: WaypointSpec[];
+  switches?: FlipSwitchSpec[];
+  gates?: GatePairSpec[];
   trains: TrainSpec[];
   budget: number;
   parTracks: number;
-  trapHintCoord: string;
-  solutionTracks: Record<string, TrackType>;
-  obviousTrapTracks: Record<string, TrackType>;
   author?: string;
 }
 
-export interface DailyBundle {
-  dateKey: string; // YYYY-MM-DD UTC
+/**
+ * Full server-side level definition including solver-verified solution witness.
+ */
+export interface ServerLevelSpec extends PublicLevelSpec {
+  solutionTracks: Record<string, TrackType>;
+}
+
+export interface ServerDailyBundle {
+  dateKey: string;
   dayNumber: number;
-  lines: [LevelSpec, LevelSpec, LevelSpec];
+  lines: [ServerLevelSpec, ServerLevelSpec, ServerLevelSpec];
 }
 
 export interface TrainFrameState {
@@ -58,21 +101,35 @@ export interface TrainFrameState {
   fromR: number;
   fromC: number;
   dir: Direction;
+  docked: boolean;
   arrived: boolean;
   crashed: boolean;
+  pickedWaypoint: boolean;
 }
 
 export interface SimFrame {
   tick: number;
   trains: TrainFrameState[];
+  switchStates: Record<string, TrackType>;
+  openGates: string[];
+  collectedWaypoints: TrainId[];
 }
+
+export type FailureKind =
+  | 'COLLISION'
+  | 'HEAD_ON'
+  | 'GATE_CLOSED'
+  | 'MISSED_WAYPOINT'
+  | 'DERAIL'
+  | 'WRONG_STATION'
+  | 'TIMEOUT_LOOP';
 
 export interface CrashInfo {
   r: number;
   c: number;
   coord: string;
   tick: number;
-  kind: 'COLLISION' | 'HEAD_ON' | 'DERAIL' | 'WRONG_STATION' | 'TIMEOUT_LOOP';
+  kind: FailureKind;
   reason: string;
   trains: TrainId[];
 }
@@ -86,7 +143,7 @@ export interface NearMissEvent {
 }
 
 export interface SimulationResult {
-  status: 'WIN' | 'COLLISION' | 'HEAD_ON' | 'DERAIL' | 'WRONG_STATION' | 'TIMEOUT_LOOP';
+  status: 'WIN' | FailureKind;
   frames: SimFrame[];
   crash?: CrashInfo;
   nearMisses: NearMissEvent[];
@@ -107,6 +164,13 @@ export interface LineResultRecord {
   hintsUsed: number;
   score: number;
   medal: 'GOLD' | 'SILVER' | 'BRONZE';
+  solvedTracks?: Record<string, TrackType>;
+}
+
+export interface PlayerProgressState {
+  crashesByLine: Record<number, number>;
+  hintsByLine: Record<number, Record<string, TrackType>>;
+  solvedByLine: Record<number, LineResultRecord>;
 }
 
 export interface LeaderboardEntry {
@@ -117,7 +181,7 @@ export interface LeaderboardEntry {
 }
 
 export interface CrashHeatmapData {
-  totalCrashes: number;
+  totalCollisions: number;
   topCoord: string | null;
   topSharePct: number;
   tiles: Record<string, number>;
@@ -128,16 +192,19 @@ export interface InitPayload {
   dayNumber: number;
   subreddit: string;
   postId: string;
-  username: string;
+  isAuthenticated: boolean;
+  username: string | null;
   snoovatarUrl?: string;
   streak: number;
   bestStreak: number;
   totalWins: number;
   alreadyCompletedToday: boolean;
   todayBestScore: number;
-  customLevel?: LevelSpec | null;
+  lines: PublicLevelSpec[];
+  isCustomPost: boolean;
+  progress: PlayerProgressState;
   leaderboard: LeaderboardEntry[];
   heatmap: CrashHeatmapData;
   totalPlayersToday: number;
-  crashRatePct: number;
+  collisionUsersCount: number;
 }

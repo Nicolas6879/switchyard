@@ -1,24 +1,30 @@
 import React, { useState } from 'react';
 import { countPlayerTracks, nextTrackRotation, posKey, simulateDispatch } from '../../shared/engine.ts';
-import type { Direction, GridPos, LevelSpec, TrackType, TrainSpec } from '../../shared/types.ts';
+import type { Direction, GridPos, PublicLevelSpec, TrackType, TrainSpec } from '../../shared/types.ts';
 import { RailBoard } from './RailBoard.tsx';
 import { railAudio } from '../sound.ts';
 
 interface TrapBuilderProps {
-  username: string;
+  username: string | null;
+  isAuthenticated: boolean;
   subreddit: string;
-  onPlayCustomNow: (level: LevelSpec) => void;
+  onPlayCustomNow: (level: PublicLevelSpec) => void;
 }
 
 const DEFAULT_TRAINS: TrainSpec[] = [
-  { id: 'red', name: 'Red Local', color: '#E04A2F', start: { r: 2, c: 0, dir: 'E' }, goal: { r: 2, c: 5 } },
-  { id: 'blue', name: 'Blue Express', color: '#1D6FD8', start: { r: 0, c: 2, dir: 'S' }, goal: { r: 5, c: 2 } },
+  { id: 'red', name: 'Red Express', color: '#E04A2F', start: { r: 2, c: 0, dir: 'E' }, goal: { r: 2, c: 5 } },
+  { id: 'blue', name: 'Blue Local', color: '#1D6FD8', start: { r: 0, c: 2, dir: 'S' }, goal: { r: 5, c: 2 } },
 ];
 
 const DIRS: Direction[] = ['E', 'S', 'W', 'N'];
 
-export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, onPlayCustomNow }) => {
-  const [title, setTitle] = useState('The Innocent C3 Crossroad');
+export const TrapBuilder: React.FC<TrapBuilderProps> = ({
+  username,
+  isAuthenticated,
+  subreddit,
+  onPlayCustomNow,
+}) => {
+  const [title, setTitle] = useState('The C3 Timing Trap');
   const [mode, setMode] = useState<'DESIGN' | 'PROVE'>('DESIGN');
   const [brush, setBrush] = useState<'BLOCK' | 'RED_S' | 'RED_G' | 'BLUE_S' | 'BLUE_G'>('BLOCK');
   const [trains, setTrains] = useState<TrainSpec[]>(DEFAULT_TRAINS);
@@ -28,30 +34,31 @@ export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, o
   ]);
   const [solutionTracks, setSolutionTracks] = useState<Record<string, TrackType>>({});
   const [statusMsg, setStatusMsg] = useState<string>(
-    'Step 1: Place barriers or move stations, then switch to "Prove Solvable" and verify your trap!'
+    '1. Set stations & barricades (straight routes MUST collide!). 2. Prove a winning route exists.'
   );
   const [verified, setVerified] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(null);
 
-  const previewLevel: LevelSpec = {
+  const previewBase: PublicLevelSpec = {
     id: 'ugc-draft',
     lineIndex: 0,
     title: title || 'Untitled Trap',
-    subtitle: `Built by u/${username}`,
+    mechanicBadge: 'Community Trap',
+    mechanics: ['CROSSING'],
     rows: 6,
     cols: 6,
     blocks,
     trains,
-    budget: 24,
-    parTracks: Math.max(4, countPlayerTracks({
-      id: 'tmp', lineIndex: 0, title: '', subtitle: '', rows: 6, cols: 6, blocks, trains,
-      budget: 24, parTracks: 10, trapHintCoord: 'C3', solutionTracks: {}, obviousTrapTracks: {},
-    }, solutionTracks)),
-    trapHintCoord: 'C3',
-    solutionTracks,
-    obviousTrapTracks: {},
-    author: username,
+    budget: 26,
+    parTracks: 10,
+    author: username ?? 'guest',
+  };
+  const usedCount = countPlayerTracks(previewBase, solutionTracks);
+  const previewLevel: PublicLevelSpec = {
+    ...previewBase,
+    parTracks: Math.max(4, usedCount),
+    budget: Math.min(28, Math.max(4, usedCount) + 4),
   };
 
   const handleDesignClick = (r: number, c: number) => {
@@ -64,11 +71,12 @@ export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, o
         (t) => (t.start.r === r && t.start.c === c) || (t.goal.r === r && t.goal.c === c)
       );
       if (occupiedByTrain) return;
-      setBlocks((prev) =>
-        prev.some((b) => b.r === r && b.c === c)
-          ? prev.filter((b) => !(b.r === r && b.c === c))
-          : [...prev, { r, c }]
-      );
+      setBlocks((prev) => {
+        const exists = prev.some((b) => b.r === r && b.c === c);
+        if (exists) return prev.filter((b) => !(b.r === r && b.c === c));
+        if (prev.length >= 10) return prev;
+        return [...prev, { r, c }];
+      });
       return;
     }
 
@@ -119,17 +127,17 @@ export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, o
       railAudio.victoryChord();
       setVerified(true);
       setStatusMsg(
-        `✅ Verified solvable in ${sim.tracksUsed} tracks! Your trap is ready to publish to r/${subreddit}.`
+        `✅ Route solves in ${sim.tracksUsed} rails! Server will also verify the shortest path collides on publish.`
       );
     } else {
       railAudio.crashBang();
       setVerified(false);
-      setStatusMsg(`💥 Not solved yet: ${sim.crash?.reason ?? sim.status}`);
+      setStatusMsg(`💥 Route failed: ${sim.crash?.reason ?? sim.status}`);
     }
   };
 
   const publishTrap = async () => {
-    if (!verified) return;
+    if (!verified || !isAuthenticated) return;
     setPublishing(true);
     try {
       const res = await fetch('/api/ugc/publish', {
@@ -143,7 +151,7 @@ export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, o
       } else {
         railAudio.victoryChord();
         setPublishedUrl(data.url);
-        setStatusMsg(`🚂 Published to r/${subreddit}! Redditors can now try to beat your trap.`);
+        setStatusMsg(`🚂 Published to r/${subreddit} (Par ${data.parTracks} rails)!`);
       }
     } catch {
       setStatusMsg('❌ Network error publishing trap.');
@@ -155,23 +163,20 @@ export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, o
   return (
     <div className="game-grid">
       <div className="panel">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: '1rem' }}>Community Trap Builder (UGC)</div>
-            <div className="brand-sub">Build a deceptively simple crossing &amp; stump r/{subreddit}</div>
-          </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>Community Trap Builder (Max 2/day)</div>
           <div className="nav-tabs">
             <button
               className={`nav-tab ${mode === 'DESIGN' ? 'active' : ''}`}
               onClick={() => setMode('DESIGN')}
             >
-              1. Place Map
+              1. Map
             </button>
             <button
               className={`nav-tab ${mode === 'PROVE' ? 'active' : ''}`}
               onClick={() => setMode('PROVE')}
             >
-              2. Prove Solvable
+              2. Prove Route
             </button>
           </div>
         </div>
@@ -179,16 +184,16 @@ export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, o
         {mode === 'DESIGN' ? (
           <div className="palette-row">
             <button className={`tool-btn ${brush === 'BLOCK' ? 'active' : ''}`} onClick={() => setBrush('BLOCK')}>
-              🚧 Barricade
+              🚧 Barricade ({blocks.length}/10)
             </button>
             <button className={`tool-btn ${brush === 'RED_S' ? 'active' : ''}`} onClick={() => setBrush('RED_S')}>
-              🔴 Depot (tap=rotate)
+              🔴 Depot
             </button>
             <button className={`tool-btn ${brush === 'RED_G' ? 'active' : ''}`} onClick={() => setBrush('RED_G')}>
               ⭕ Red Goal
             </button>
             <button className={`tool-btn ${brush === 'BLUE_S' ? 'active' : ''}`} onClick={() => setBrush('BLUE_S')}>
-              🔵 Depot (tap=rotate)
+              🔵 Depot
             </button>
             <button className={`tool-btn ${brush === 'BLUE_G' ? 'active' : ''}`} onClick={() => setBrush('BLUE_G')}>
               ⭕ Blue Goal
@@ -196,9 +201,9 @@ export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, o
           </div>
         ) : (
           <div className="banner banner-info">
-            <span>Drag across tiles (or click to rotate) to prove a Clean Dispatch route exists.</span>
+            <span>Draw a winning route so the server can verify solvability &amp; non-triviality.</span>
             <button className="btn btn-outline btn-sm" onClick={() => { setSolutionTracks({}); setVerified(false); }}>
-              Clear Tracks
+              Clear
             </button>
           </div>
         )}
@@ -229,45 +234,49 @@ export const TrapBuilder: React.FC<TrapBuilderProps> = ({ username, subreddit, o
       </div>
 
       <div className="panel">
-        <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>Publish as New Interactive Post</div>
-        <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: '0.8rem', fontWeight: 700 }}>
-          Trap Title
+        <div style={{ fontWeight: 800, fontSize: '0.94rem' }}>Publish Verified Trap Post</div>
+        <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: '0.79rem', fontWeight: 700 }}>
+          Trap Title (3–44 chars)
           <input
             className="input-field"
             value={title}
-            maxLength={48}
+            maxLength={44}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. The Innocent C3 Crossroad"
+            placeholder="e.g. The C3 Timing Trap"
           />
         </label>
 
         <div className={`banner ${verified ? 'banner-win' : 'banner-info'}`}>{statusMsg}</div>
 
         <button className="btn btn-navy" onClick={verifySolution}>
-          ▶ Verify Solvable ({countPlayerTracks(previewLevel, solutionTracks)} tracks)
+          ▶ Test Route ({usedCount} rails)
         </button>
 
         <button
           className="btn btn-primary"
-          disabled={!verified || publishing}
+          disabled={!verified || publishing || !isAuthenticated}
           onClick={publishTrap}
         >
-          {publishing ? 'Publishing to Reddit...' : `🚂 Publish Trap to r/${subreddit} →`}
+          {!isAuthenticated
+            ? 'Sign in to Reddit to Publish'
+            : publishing
+              ? 'Verifying & Publishing...'
+              : `🚂 Publish Trap to r/${subreddit} →`}
         </button>
 
         {verified && (
           <button
-            className="btn btn-outline"
-            onClick={() => onPlayCustomNow({ ...previewLevel, solutionTracks: {} })}
+            className="btn btn-outline btn-sm"
+            onClick={() => onPlayCustomNow(previewLevel)}
           >
-            Test Play Locally →
+            Play Draft Locally →
           </button>
         )}
 
         {publishedUrl && (
           <div className="banner banner-win" style={{ flexDirection: 'column', gap: 4 }}>
             <strong>Live Interactive Post Created!</strong>
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', wordBreak: 'break-all' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.71rem', wordBreak: 'break-all' }}>
               {publishedUrl}
             </span>
           </div>

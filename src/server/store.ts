@@ -2,9 +2,13 @@ export interface RedisLike {
   get(key: string): Promise<string | undefined | null>;
   set(key: string, value: string): Promise<unknown>;
   incrBy(key: string, value: number): Promise<number>;
+  hGet(key: string, field: string): Promise<string | undefined | null>;
+  hMGet(key: string, fields: string[]): Promise<Array<string | null>>;
   hIncrBy(key: string, field: string, value: number): Promise<number>;
   hSet(key: string, fieldValues: Record<string, string>): Promise<unknown>;
+  hSetNX(key: string, field: string, value: string): Promise<number>;
   hGetAll(key: string): Promise<Record<string, string>>;
+  hLen(key: string): Promise<number>;
   zAdd(key: string, ...members: Array<{ member: string; score: number }>): Promise<unknown>;
   zRange(
     key: string,
@@ -13,19 +17,37 @@ export interface RedisLike {
     options?: { by?: 'rank' | 'score'; reverse?: boolean }
   ): Promise<Array<{ member: string; score: number }>>;
   zScore(key: string, member: string): Promise<number | undefined | null>;
+  zRank(key: string, member: string): Promise<number | undefined | null>;
   zCard(key: string): Promise<number>;
+}
+
+export interface PostDataPayload {
+  kind?: 'daily' | 'ugc';
+  dateKey?: string;
+  dayNumber?: number;
+  author?: string;
+  title?: string;
 }
 
 export interface RedditLike {
   getCurrentUsername(): Promise<string | undefined | null>;
   getSnoovatarUrl?(username: string): Promise<string | undefined | null>;
-  submitComment(params: { id: string; text: string }): Promise<{ id: string }>;
-  submitCustomPost(params: { subredditName: string; title: string }): Promise<{ id: string }>;
+  submitComment(params: {
+    id: string;
+    text: string;
+    runAs?: 'USER' | 'APP';
+  }): Promise<{ id: string }>;
+  submitCustomPost(params: {
+    subredditName: string;
+    title: string;
+    postData?: PostDataPayload;
+  }): Promise<{ id: string }>;
 }
 
 export interface RequestContext {
   postId: string;
   subredditName: string;
+  postData?: PostDataPayload;
 }
 
 export interface ServerDeps {
@@ -36,7 +58,7 @@ export interface ServerDeps {
 }
 
 /**
- * Fully compliant in-memory Redis implementation for local dev preview & deterministic tests.
+ * High-fidelity in-memory Redis implementation matching @devvit/redis semantics (including O(1) hLen, hSetNX, hMGet, zRank).
  */
 export class MemoryRedis implements RedisLike {
   private kv = new Map<string, string>();
@@ -55,6 +77,15 @@ export class MemoryRedis implements RedisLike {
     const next = Number(this.kv.get(key) ?? '0') + value;
     this.kv.set(key, String(next));
     return next;
+  }
+
+  async hGet(key: string, field: string): Promise<string | undefined> {
+    return this.hashes.get(key)?.get(field);
+  }
+
+  async hMGet(key: string, fields: string[]): Promise<Array<string | null>> {
+    const h = this.hashes.get(key);
+    return fields.map((f) => h?.get(f) ?? null);
   }
 
   async hIncrBy(key: string, field: string, value: number): Promise<number> {
@@ -79,10 +110,25 @@ export class MemoryRedis implements RedisLike {
     }
   }
 
+  async hSetNX(key: string, field: string, value: string): Promise<number> {
+    let h = this.hashes.get(key);
+    if (!h) {
+      h = new Map();
+      this.hashes.set(key, h);
+    }
+    if (h.has(field)) return 0;
+    h.set(field, String(value));
+    return 1;
+  }
+
   async hGetAll(key: string): Promise<Record<string, string>> {
     const h = this.hashes.get(key);
     if (!h) return {};
     return Object.fromEntries(h.entries());
+  }
+
+  async hLen(key: string): Promise<number> {
+    return this.hashes.get(key)?.size ?? 0;
   }
 
   async zAdd(key: string, ...members: Array<{ member: string; score: number }>): Promise<void> {
@@ -112,6 +158,14 @@ export class MemoryRedis implements RedisLike {
 
   async zScore(key: string, member: string): Promise<number | undefined> {
     return this.zsets.get(key)?.get(member);
+  }
+
+  async zRank(key: string, member: string): Promise<number | undefined> {
+    const z = this.zsets.get(key);
+    if (!z || !z.has(member)) return undefined;
+    const arr = Array.from(z.entries()).sort((a, b) => a[1] - b[1]);
+    const idx = arr.findIndex(([m]) => m === member);
+    return idx >= 0 ? idx : undefined;
   }
 
   async zCard(key: string): Promise<number> {

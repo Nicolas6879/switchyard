@@ -1,9 +1,10 @@
 import type {
   CrashInfo,
   Direction,
+  FailureKind,
   GridPos,
-  LevelSpec,
   NearMissEvent,
+  PublicLevelSpec,
   SimFrame,
   SimulationResult,
   TrackType,
@@ -49,11 +50,6 @@ export function inBounds(r: number, c: number, rows: number, cols: number): bool
   return r >= 0 && r < rows && c >= 0 && c < cols;
 }
 
-/**
- * Given a track tile and the side from which a train ENTERS that tile
- * (which is OPPOSITE of the train's travel direction), returns the side
- * through which the train EXITS (its new travel direction), or null if it derails.
- */
 export function routeThroughTrack(track: TrackType, travelDir: Direction): Direction | null {
   const enterFrom = OPPOSITE_DIR[travelDir];
   switch (track) {
@@ -82,17 +78,12 @@ export function routeThroughTrack(track: TrackType, travelDir: Direction): Direc
       if (enterFrom === 'W') return 'S';
       return null;
     case 'CROSS':
-      // Diamond crossing: trains always go straight through!
       return travelDir;
     default:
       return null;
   }
 }
 
-/**
- * Given two distinct port directions on a tile (e.g. 'W' and 'N'),
- * returns the exact TrackType connecting them (or merges into 'CROSS' when overlapping perpendiculars).
- */
 export function trackForPorts(a: Direction, b: Direction, existing?: TrackType): TrackType {
   const pair = [a, b].sort().join('');
   let next: TrackType = 'H';
@@ -146,19 +137,49 @@ export function nextTrackRotation(current: TrackType): TrackType {
   return CYCLE_ORDER[(idx + 1) % CYCLE_ORDER.length];
 }
 
-export function isFixedCell(level: LevelSpec, r: number, c: number): boolean {
+/**
+ * Returns true if the player CANNOT place/edit a track on `(r, c)`.
+ * Note: Players CAN place rails over Waypoints (`★`), Signal Triggers (`●`), and Signal Gates (`╬`)!
+ * Players CANNOT overwrite Depots, Stations, Barricades, Fixed Heritage Rails, or Auto-Flip Switches (`🔀`).
+ */
+export function isFixedCell(level: PublicLevelSpec, r: number, c: number): boolean {
   if (level.blocks.some((b) => b.r === r && b.c === c)) return true;
   if (level.trains.some((t) => (t.start.r === r && t.start.c === c) || (t.goal.r === r && t.goal.c === c))) {
     return true;
   }
-  if (level.fixedTracks && level.fixedTracks[posKey(r, c)]) return true;
+  const k = posKey(r, c);
+  if (level.fixedTracks && level.fixedTracks[k]) return true;
+  if (level.switches && level.switches.some((sw) => sw.r === r && sw.c === c)) return true;
   return false;
 }
 
-export function countPlayerTracks(level: LevelSpec, playerTracks: Record<string, TrackType>): number {
+const VALID_PLAYER_TRACKS = new Set<TrackType>(['H', 'V', 'NE', 'NW', 'SE', 'SW', 'CROSS']);
+
+export function sanitizePlayerTracks(
+  level: PublicLevelSpec,
+  rawTracks: Record<string, unknown> | undefined | null
+): Record<string, TrackType> {
+  const clean: Record<string, TrackType> = {};
+  if (!rawTracks || typeof rawTracks !== 'object') return clean;
+  const entries = Object.entries(rawTracks);
+  if (entries.length > level.rows * level.cols) return clean;
+  for (const [k, v] of entries) {
+    if (typeof v !== 'string' || !VALID_PLAYER_TRACKS.has(v as TrackType)) continue;
+    const p = parsePosKey(k);
+    if (!p || !inBounds(p.r, p.c, level.rows, level.cols)) continue;
+    if (isFixedCell(level, p.r, p.c)) continue;
+    clean[k] = v as TrackType;
+  }
+  return clean;
+}
+
+export function countPlayerTracks(
+  level: PublicLevelSpec,
+  playerTracks: Record<string, TrackType>
+): number {
   let count = 0;
   for (const [k, v] of Object.entries(playerTracks)) {
-    if (!v || v === 'EMPTY' || v === 'BLOCK') continue;
+    if (!v || !VALID_PLAYER_TRACKS.has(v)) continue;
     const p = parsePosKey(k);
     if (!p || !inBounds(p.r, p.c, level.rows, level.cols)) continue;
     if (isFixedCell(level, p.r, p.c)) continue;
@@ -168,24 +189,23 @@ export function countPlayerTracks(level: LevelSpec, playerTracks: Record<string,
 }
 
 /**
- * Deterministic tick-exact railway simulation engine.
- * Detects:
- *  - Same-tile simultaneous collisions ('COLLISION')
- *  - Head-on edge swaps ('HEAD_ON')
- *  - Missing/mismatched track derailments ('DERAIL')
- *  - Entering wrong-color stations/launchpads ('WRONG_STATION')
- *  - Infinite loops ('TIMEOUT_LOOP')
- *  - Exact 1-tick crossing near-misses ('nearMisses')
+ * Deterministic tick-exact railway choreography engine supporting:
+ *  1. Classic Diamond Crossings (`CROSS`)
+ *  2. Staggered Departures (`departTick`)
+ *  3. Cargo/Signal Checkpoints (`waypoints`)
+ *  4. Auto-Flip Mechanical Switches (`switches` toggling `stateA <-> stateB` after a train passes)
+ *  5. Linked Signal Pad -> Signal Gate pairs (`gates` latching open when any train hits trigger)
  */
 export function simulateDispatch(
-  level: LevelSpec,
-  playerTracks: Record<string, TrackType>,
+  level: PublicLevelSpec,
+  rawPlayerTracks: Record<string, TrackType>,
   opts: { crashesBefore?: number; hintsUsed?: number; maxTicks?: number } = {}
 ): SimulationResult {
-  const maxTicks = opts.maxTicks ?? 48;
+  const maxTicks = opts.maxTicks ?? 52;
   const crashesBefore = Math.max(0, opts.crashesBefore ?? 0);
   const hintsUsed = Math.max(0, opts.hintsUsed ?? 0);
-  const tracksUsed = countPlayerTracks(level, playerTracks);
+  const playerTracks = sanitizePlayerTracks(level, rawPlayerTracks);
+  const tracksUsed = Object.keys(playerTracks).length;
   const budgetExceeded = tracksUsed > level.budget;
 
   const blockSet = new Set(level.blocks.map((b) => posKey(b.r, b.c)));
@@ -196,9 +216,36 @@ export function simulateDispatch(
     goalOwner.set(posKey(t.goal.r, t.goal.c), t.id);
   }
 
+  const requiredWaypoint = new Map<TrainId, string>();
+  for (const wp of level.waypoints ?? []) {
+    requiredWaypoint.set(wp.trainId, posKey(wp.r, wp.c));
+  }
+
+  // Mutable live mechanical state per simulation run
+  const switchMap = new Map<string, { id: string; stateA: TrackType; stateB: TrackType; active: TrackType }>();
+  for (const sw of level.switches ?? []) {
+    switchMap.set(posKey(sw.r, sw.c), {
+      id: sw.id,
+      stateA: sw.stateA,
+      stateB: sw.stateB,
+      active: sw.stateA,
+    });
+  }
+
+  const gates = level.gates ?? [];
+  const openGateIds = new Set<string>();
+
+  const snapshotSwitches = (): Record<string, TrackType> => {
+    const out: Record<string, TrackType> = {};
+    for (const [k, sw] of switchMap.entries()) out[k] = sw.active;
+    return out;
+  };
+
   const getTrack = (r: number, c: number): TrackType => {
     const k = posKey(r, c);
     if (blockSet.has(k)) return 'BLOCK';
+    const sw = switchMap.get(k);
+    if (sw) return sw.active;
     if (level.fixedTracks && level.fixedTracks[k]) return level.fixedTracks[k];
     return playerTracks[k] ?? 'EMPTY';
   };
@@ -211,21 +258,39 @@ export function simulateDispatch(
     fromR: t.start.r,
     fromC: t.start.c,
     dir: t.start.dir,
+    docked: (t.departTick ?? 0) > 0,
     arrived: false,
     crashed: false,
+    pickedWaypoint: !requiredWaypoint.has(t.id),
   }));
 
-  const frames: SimFrame[] = [{ tick: 0, trains: current.map((t) => ({ ...t })) }];
+  const collectedWaypoints = (): TrainId[] =>
+    current.filter((t) => requiredWaypoint.has(t.id) && t.pickedWaypoint).map((t) => t.id);
+
+  const frames: SimFrame[] = [
+    {
+      tick: 0,
+      trains: current.map((t) => ({ ...t })),
+      switchStates: snapshotSwitches(),
+      openGates: [],
+      collectedWaypoints: collectedWaypoints(),
+    },
+  ];
+
   const visitLog = new Map<string, Array<{ id: TrainId; tick: number }>>();
   const nearMisses: NearMissEvent[] = [];
   const nearMissSeen = new Set<string>();
 
-  for (const t of current) {
-    visitLog.set(posKey(t.r, t.c), [{ id: t.id, tick: 0 }]);
-  }
-
   const makeFail = (crash: CrashInfo, nextStates: TrainFrameState[]): SimulationResult => {
-    frames.push({ tick: crash.tick, trains: nextStates });
+    frames.push({
+      tick: crash.tick,
+      trains: nextStates,
+      switchStates: snapshotSwitches(),
+      openGates: Array.from(openGateIds),
+      collectedWaypoints: nextStates
+        .filter((t) => requiredWaypoint.has(t.id) && t.pickedWaypoint)
+        .map((t) => t.id),
+    });
     return {
       status: crash.kind,
       frames,
@@ -243,11 +308,21 @@ export function simulateDispatch(
   for (let tick = 1; tick <= maxTicks; tick++) {
     const nextStates: TrainFrameState[] = [];
     let firstError: CrashInfo | null = null;
+    const switchesEnteredThisTick = new Set<string>();
 
     for (let i = 0; i < current.length; i++) {
       const tr = current[i];
+      const spec = level.trains[i];
+      const departTick = spec.departTick ?? 0;
+
       if (tr.arrived) {
         nextStates.push({ ...tr, fromR: tr.r, fromC: tr.c });
+        continue;
+      }
+
+      // Still waiting for staggered departure!
+      if (tick <= departTick) {
+        nextStates.push({ ...tr, fromR: tr.r, fromC: tr.c, docked: tick < departTick });
         continue;
       }
 
@@ -256,15 +331,7 @@ export function simulateDispatch(
       const nc = tr.c + delta.c;
 
       if (!inBounds(nr, nc, level.rows, level.cols)) {
-        const crashedState: TrainFrameState = {
-          ...tr,
-          fromR: tr.r,
-          fromC: tr.c,
-          r: tr.r,
-          c: tr.c,
-          crashed: true,
-        };
-        nextStates.push(crashedState);
+        nextStates.push({ ...tr, fromR: tr.r, fromC: tr.c, r: tr.r, c: tr.c, docked: false, crashed: true });
         if (!firstError) {
           firstError = {
             r: tr.r,
@@ -272,7 +339,7 @@ export function simulateDispatch(
             coord: coordLabel(tr.r, tr.c),
             tick,
             kind: 'DERAIL',
-            reason: `${tr.id.toUpperCase()} train ran off the yard past ${coordLabel(tr.r, tr.c)} on tick ${tick}.`,
+            reason: `${tr.id.toUpperCase()} ran off the yard edge at ${coordLabel(tr.r, tr.c)} (tick ${tick}).`,
             trains: [tr.id],
           };
         }
@@ -280,20 +347,40 @@ export function simulateDispatch(
       }
 
       const k = posKey(nr, nc);
+
+      // Check destination stations
       const goalFor = goalOwner.get(k);
       if (goalFor) {
         if (goalFor === tr.id) {
+          if (!tr.pickedWaypoint) {
+            const wpKey = requiredWaypoint.get(tr.id)!;
+            const wpPos = parsePosKey(wpKey)!;
+            nextStates.push({ ...tr, fromR: tr.r, fromC: tr.c, r: nr, c: nc, docked: false, crashed: true });
+            if (!firstError) {
+              firstError = {
+                r: nr,
+                c: nc,
+                coord: coordLabel(nr, nc),
+                tick,
+                kind: 'MISSED_WAYPOINT',
+                reason: `${tr.id.toUpperCase()} reached station before visiting ★ checkpoint at ${coordLabel(wpPos.r, wpPos.c)}!`,
+                trains: [tr.id],
+              };
+            }
+            continue;
+          }
           nextStates.push({
             ...tr,
             fromR: tr.r,
             fromC: tr.c,
             r: nr,
             c: nc,
+            docked: false,
             arrived: true,
           });
           continue;
         }
-        nextStates.push({ ...tr, fromR: tr.r, fromC: tr.c, r: nr, c: nc, crashed: true });
+        nextStates.push({ ...tr, fromR: tr.r, fromC: tr.c, r: nr, c: nc, docked: false, crashed: true });
         if (!firstError) {
           firstError = {
             r: nr,
@@ -301,16 +388,17 @@ export function simulateDispatch(
             coord: coordLabel(nr, nc),
             tick,
             kind: 'WRONG_STATION',
-            reason: `${tr.id.toUpperCase()} train entered ${goalFor.toUpperCase()}'s station at ${coordLabel(nr, nc)}!`,
+            reason: `${tr.id.toUpperCase()} routed into ${goalFor.toUpperCase()}'s station at ${coordLabel(nr, nc)}!`,
             trains: [tr.id],
           };
         }
         continue;
       }
 
+      // Check depots
       const startFor = startOwner.get(k);
       if (startFor && startFor !== tr.id) {
-        nextStates.push({ ...tr, fromR: tr.r, fromC: tr.c, r: nr, c: nc, crashed: true });
+        nextStates.push({ ...tr, fromR: tr.r, fromC: tr.c, r: nr, c: nc, docked: false, crashed: true });
         if (!firstError) {
           firstError = {
             r: nr,
@@ -318,7 +406,7 @@ export function simulateDispatch(
             coord: coordLabel(nr, nc),
             tick,
             kind: 'WRONG_STATION',
-            reason: `${tr.id.toUpperCase()} train crashed into ${startFor.toUpperCase()}'s depot at ${coordLabel(nr, nc)}!`,
+            reason: `${tr.id.toUpperCase()} collided with ${startFor.toUpperCase()}'s depot at ${coordLabel(nr, nc)}!`,
             trains: [tr.id],
           };
         }
@@ -328,14 +416,14 @@ export function simulateDispatch(
       const track = getTrack(nr, nc);
       const exitDir = routeThroughTrack(track, tr.dir);
       if (!exitDir) {
-        nextStates.push({ ...tr, fromR: tr.r, fromC: tr.c, r: nr, c: nc, crashed: true });
+        nextStates.push({ ...tr, fromR: tr.r, fromC: tr.c, r: nr, c: nc, docked: false, crashed: true });
         if (!firstError) {
           const msg =
             track === 'BLOCK'
-              ? `${tr.id.toUpperCase()} train hit a closed barricade at ${coordLabel(nr, nc)} (tick ${tick}).`
+              ? `${tr.id.toUpperCase()} hit barricade at ${coordLabel(nr, nc)} (tick ${tick}).`
               : track === 'EMPTY'
-                ? `${tr.id.toUpperCase()} train derailed — missing rail at ${coordLabel(nr, nc)} (tick ${tick}).`
-                : `${tr.id.toUpperCase()} train derailed — misaligned rail at ${coordLabel(nr, nc)} (tick ${tick}).`;
+                ? `${tr.id.toUpperCase()} derailed — open gap at ${coordLabel(nr, nc)} (tick ${tick}).`
+                : `${tr.id.toUpperCase()} derailed — rail angle mismatch at ${coordLabel(nr, nc)} (tick ${tick}).`;
           firstError = {
             r: nr,
             c: nc,
@@ -349,6 +437,11 @@ export function simulateDispatch(
         continue;
       }
 
+      const pickedWaypoint = tr.pickedWaypoint || requiredWaypoint.get(tr.id) === k;
+      if (switchMap.has(k)) {
+        switchesEnteredThisTick.add(k);
+      }
+
       nextStates.push({
         ...tr,
         fromR: tr.r,
@@ -356,12 +449,27 @@ export function simulateDispatch(
         r: nr,
         c: nc,
         dir: exitDir,
+        docked: false,
+        pickedWaypoint,
       });
     }
 
-    // Check same-tile simultaneous collisions BEFORE derail reporting when trains actually collide
-    const occupancy = new Map<string, TrainFrameState[]>();
+    // 1. Trigger pads activate BEFORE gate checks on the same tick (simultaneous co-op unlock!)
     for (const s of nextStates) {
+      for (const g of gates) {
+        if (s.r === g.trigger.r && s.c === g.trigger.c) {
+          openGateIds.add(g.id);
+        }
+      }
+    }
+
+    // 2. Same-tile simultaneous collisions (only among active rolling trains)
+    const occupancy = new Map<string, TrainFrameState[]>();
+    for (let i = 0; i < nextStates.length; i++) {
+      const prev = current[i];
+      const spec = level.trains[i];
+      if (prev.arrived || tick <= (spec.departTick ?? 0)) continue;
+      const s = nextStates[i];
       const k = posKey(s.r, s.c);
       const list = occupancy.get(k) ?? [];
       list.push(s);
@@ -369,14 +477,10 @@ export function simulateDispatch(
     }
 
     for (const [k, occupants] of occupancy.entries()) {
-      const activeOccupants = occupants.filter((o) => {
-        const prev = current.find((p) => p.id === o.id);
-        return prev && !prev.arrived;
-      });
-      if (activeOccupants.length >= 2) {
-        for (const o of activeOccupants) o.crashed = true;
+      if (occupants.length >= 2) {
+        for (const o of occupants) o.crashed = true;
         const p = parsePosKey(k)!;
-        const ids = activeOccupants.map((o) => o.id);
+        const ids = occupants.map((o) => o.id);
         return makeFail(
           {
             r: p.r,
@@ -384,7 +488,7 @@ export function simulateDispatch(
             coord: coordLabel(p.r, p.c),
             tick,
             kind: 'COLLISION',
-            reason: `CRASH at ${coordLabel(p.r, p.c)} on tick ${tick}! Add a 1–2 tile detour to stagger timing.`,
+            reason: `COLLISION at ${coordLabel(p.r, p.c)} on tick ${tick} (${ids.map((x) => x.toUpperCase()).join(' × ')})!`,
             trains: ids,
           },
           nextStates
@@ -392,14 +496,15 @@ export function simulateDispatch(
       }
     }
 
-    // Check head-on edge swaps (A: P->Q while B: Q->P on the same tick)
+    // 3. Head-on edge swaps
     for (let i = 0; i < nextStates.length; i++) {
       for (let j = i + 1; j < nextStates.length; j++) {
-        const a = nextStates[i];
-        const b = nextStates[j];
         const prevA = current[i];
         const prevB = current[j];
         if (prevA.arrived || prevB.arrived) continue;
+        if (tick <= (level.trains[i].departTick ?? 0) || tick <= (level.trains[j].departTick ?? 0)) continue;
+        const a = nextStates[i];
+        const b = nextStates[j];
         if (a.r === prevB.r && a.c === prevB.c && b.r === prevA.r && b.c === prevA.c) {
           a.crashed = true;
           b.crashed = true;
@@ -410,8 +515,34 @@ export function simulateDispatch(
               coord: coordLabel(a.r, a.c),
               tick,
               kind: 'HEAD_ON',
-              reason: `HEAD-ON collision between ${a.id.toUpperCase()} & ${b.id.toUpperCase()} near ${coordLabel(a.r, a.c)} on tick ${tick}!`,
+              reason: `HEAD-ON collision near ${coordLabel(a.r, a.c)} on tick ${tick}!`,
               trains: [a.id, b.id],
+            },
+            nextStates
+          );
+        }
+      }
+    }
+
+    // 4. Closed Signal Gate check
+    for (let i = 0; i < nextStates.length; i++) {
+      if (current[i].arrived || tick <= (level.trains[i].departTick ?? 0)) continue;
+      const s = nextStates[i];
+      if (s.crashed) continue;
+      for (const g of gates) {
+        if (s.r === g.gate.r && s.c === g.gate.c && !openGateIds.has(g.id)) {
+          s.crashed = true;
+          const trigCoord = coordLabel(g.trigger.r, g.trigger.c);
+          const gateCoord = coordLabel(g.gate.r, g.gate.c);
+          return makeFail(
+            {
+              r: s.r,
+              c: s.c,
+              coord: gateCoord,
+              tick,
+              kind: 'GATE_CLOSED',
+              reason: `${s.id.toUpperCase()} hit locked Signal Gate at ${gateCoord} (tick ${tick}) — trigger pad ${trigCoord} wasn't reached in time!`,
+              trains: [s.id],
             },
             nextStates
           );
@@ -423,10 +554,18 @@ export function simulateDispatch(
       return makeFail(firstError, nextStates);
     }
 
-    // Record visit log & detect thrilling 1-tick near-misses!
-    for (const s of nextStates) {
-      const prev = current.find((p) => p.id === s.id);
-      if (prev && prev.arrived) continue;
+    // 5. Toggle any Auto-Flip Switches crossed on this tick!
+    for (const swKey of switchesEnteredThisTick) {
+      const sw = switchMap.get(swKey);
+      if (sw) {
+        sw.active = sw.active === sw.stateA ? sw.stateB : sw.stateA;
+      }
+    }
+
+    // 6. Near-Miss tracking (1..2 tick crossing separation)
+    for (let i = 0; i < nextStates.length; i++) {
+      if (current[i].arrived || tick <= (level.trains[i].departTick ?? 0)) continue;
+      const s = nextStates[i];
       const k = posKey(s.r, s.c);
       const prior = visitLog.get(k) ?? [];
       for (const v of prior) {
@@ -448,22 +587,53 @@ export function simulateDispatch(
       visitLog.set(k, prior);
     }
 
-    frames.push({ tick, trains: nextStates.map((s) => ({ ...s })) });
+    frames.push({
+      tick,
+      trains: nextStates.map((s) => ({ ...s })),
+      switchStates: snapshotSwitches(),
+      openGates: Array.from(openGateIds),
+      collectedWaypoints: nextStates
+        .filter((t) => requiredWaypoint.has(t.id) && t.pickedWaypoint)
+        .map((t) => t.id),
+    });
     current = nextStates;
 
     if (current.every((s) => s.arrived)) {
+      if (budgetExceeded) {
+        return {
+          status: 'DERAIL',
+          frames,
+          crash: {
+            r: current[0].r,
+            c: current[0].c,
+            coord: coordLabel(current[0].r, current[0].c),
+            tick,
+            kind: 'DERAIL',
+            reason: `Over budget (${tracksUsed}/${level.budget} rails)! Trim ${tracksUsed - level.budget} rail(s) to dispatch legally.`,
+            trains: [current[0].id],
+          },
+          nearMisses,
+          tracksUsed,
+          parTracks: level.parTracks,
+          budget: level.budget,
+          budgetExceeded: true,
+          score: 0,
+          medal: 'NONE',
+        };
+      }
+
       const extraTracks = Math.max(0, tracksUsed - level.parTracks);
       const rawScore =
         1000 -
         extraTracks * 45 -
         crashesBefore * 55 -
-        hintsUsed * 80 +
+        hintsUsed * 90 +
         (nearMisses.length > 0 ? 40 : 0);
       const score = Math.max(150, Math.min(1000, rawScore));
       const medal =
-        !budgetExceeded && tracksUsed <= level.parTracks && hintsUsed === 0
+        tracksUsed <= level.parTracks && hintsUsed === 0 && crashesBefore <= 1
           ? 'GOLD'
-          : !budgetExceeded && tracksUsed <= level.parTracks + 2
+          : tracksUsed <= level.parTracks + 2 && hintsUsed <= 1
             ? 'SILVER'
             : 'BRONZE';
 
@@ -474,7 +644,7 @@ export function simulateDispatch(
         tracksUsed,
         parTracks: level.parTracks,
         budget: level.budget,
-        budgetExceeded,
+        budgetExceeded: false,
         score,
         medal,
       };
@@ -489,16 +659,13 @@ export function simulateDispatch(
       coord: coordLabel(stuck.r, stuck.c),
       tick: maxTicks,
       kind: 'TIMEOUT_LOOP',
-      reason: `Train ${stuck.id.toUpperCase()} got trapped in a loop near ${coordLabel(stuck.r, stuck.c)}!`,
+      reason: `${stuck.id.toUpperCase()} got trapped in an infinite loop near ${coordLabel(stuck.r, stuck.c)}!`,
       trains: [stuck.id],
     },
     current.map((s) => ({ ...s, crashed: !s.arrived }))
   );
 }
 
-/**
- * Helper: convert an ordered cell path (including start & goal) into a TrackType map.
- */
 export function buildTracksFromPaths(
   paths: GridPos[][],
   existing: Record<string, TrackType> = {}
@@ -519,12 +686,8 @@ export function buildTracksFromPaths(
   return map;
 }
 
-/**
- * Bridges fast mouse/touch pointer jumps (diagonal corners or skipped cells) into
- * clean orthogonal steps while avoiding blocked tiles when possible.
- */
 export function expandOrthogonalStep(
-  level: LevelSpec,
+  level: PublicLevelSpec,
   from: GridPos,
   to: GridPos
 ): GridPos[] {
@@ -542,7 +705,6 @@ export function expandOrthogonalStep(
 
     let pick: GridPos | null = null;
     if (candR && candC) {
-      // Diagonal jump: prefer the non-blocked intermediate cell
       if (!isBlocked(candR.r, candR.c) && isBlocked(candC.r, candC.c)) pick = candR;
       else if (!isBlocked(candC.r, candC.c) && isBlocked(candR.r, candR.c)) pick = candC;
       else pick = Math.abs(dc) >= Math.abs(dr) ? candC : candR;
@@ -557,12 +719,8 @@ export function expandOrthogonalStep(
   return steps;
 }
 
-/**
- * Finds an adjacent port on an already-placed track or fixed depot/station that points into `cell`,
- * so dragging starting from an empty tile seamlessly snaps to the track/depot right next to it!
- */
 function findSnapNeighborDir(
-  level: LevelSpec,
+  level: PublicLevelSpec,
   tracks: Record<string, TrackType>,
   cell: GridPos,
   excludeDir: Direction,
@@ -575,7 +733,6 @@ function findSnapNeighborDir(
     const nc = cell.c + DIR_DELTA[dir].c;
     if (!inBounds(nr, nc, level.rows, level.cols)) continue;
 
-    // Snap to a train launchpad pointing directly into this cell (start of drag only)
     if (allowDepot) {
       const depot = level.trains.find(
         (t) => t.start.r === nr && t.start.c === nc && t.start.dir === OPPOSITE_DIR[dir]
@@ -583,12 +740,11 @@ function findSnapNeighborDir(
       if (depot) return dir;
     }
 
-    // Snap to a destination station right next to this cell
     const station = level.trains.find((t) => t.goal.r === nr && t.goal.c === nc);
     if (station) return dir;
 
-    // Snap to an existing track tile that has an open port facing this cell
-    const neighborTrack = level.fixedTracks?.[posKey(nr, nc)] ?? tracks[posKey(nr, nc)];
+    const sw = level.switches?.find((s) => s.r === nr && s.c === nc);
+    const neighborTrack = sw?.stateA ?? level.fixedTracks?.[posKey(nr, nc)] ?? tracks[posKey(nr, nc)];
     if (neighborTrack && neighborTrack !== 'EMPTY' && neighborTrack !== 'BLOCK') {
       if (routeThroughTrack(neighborTrack, dir) !== null) return dir;
     }
@@ -596,14 +752,8 @@ function findSnapNeighborDir(
   return null;
 }
 
-/**
- * Computes the updated TrackType patch for an entire drag stroke, including:
- *  - Painting the START cell path[0] (snapping to adjacent depots/tracks if empty!)
- *  - Painting every interior bend/straight and auto-merging perpendiculars into CROSS
- *  - Painting the END cell path[last] (snapping to adjacent stations/tracks!)
- */
 export function computeDragPatch(
-  level: LevelSpec,
+  level: PublicLevelSpec,
   baseTracks: Record<string, TrackType>,
   path: GridPos[]
 ): Record<string, TrackType> {
@@ -625,12 +775,10 @@ export function computeDragPatch(
     if (dPrev && dNext && dPrev !== dNext) {
       patch[k] = trackForPorts(dPrev, dNext, getExisting(k));
     } else if (!dPrev && dNext) {
-      // START cell of the drag! Snap to adjacent depot/track if present, else straight along drag direction
       const snap = findSnapNeighborDir(level, baseTracks, cur, dNext, true);
       const otherDir = snap ?? OPPOSITE_DIR[dNext];
       patch[k] = trackForPorts(otherDir, dNext, getExisting(k));
     } else if (dPrev && !dNext) {
-      // END cell of the drag! Snap to adjacent station/track if present, else straight along entry
       const snap = findSnapNeighborDir(level, baseTracks, cur, dPrev, false);
       const otherDir = snap ?? OPPOSITE_DIR[dPrev];
       patch[k] = trackForPorts(dPrev, otherDir, getExisting(k));

@@ -2,47 +2,52 @@
   <img src="./docs/switchyard-logo.svg" alt="SWITCHYARD Daily Logo" width="460" />
 </p>
 
-# SWITCHYARD Daily — Near-Miss Rail Timing Puzzle for Reddit
+# SWITCHYARD Daily v2 — Multi-Mechanic Rail Choreography Puzzle for Reddit
 
 [![CI — SWITCHYARD Tests & Devvit Build](https://github.com/Nicolas6879/switchyard/actions/workflows/ci.yml/badge.svg)](https://github.com/Nicolas6879/switchyard/actions/workflows/ci.yml)
 [![Platform](https://img.shields.io/badge/Reddit-Devvit%20Web%20v0.15-FF4500)](https://developers.reddit.com)
-[![Storage](https://img.shields.io/badge/State-Devvit%20Redis-16233B)](https://developers.reddit.com/docs/capabilities/server/redis)
-[![Tests](https://img.shields.io/badge/Proof-365%20Days%20%C3%97%203%20Lines%20Verified-0D8A61)](#automated-test-suite)
+[![Storage](https://img.shields.io/badge/Server-100%25%20Authoritative%20Redis-16233B)](https://developers.reddit.com/docs/capabilities/server/redis)
+[![Variety](https://img.shields.io/badge/Procedural%20Proof-907%20Unique%20Core%20Boards%20%2F%20Year-0D8A61)](#procedural-solver--canonical-uniqueness-proof)
 
 > **Built for Reddit's "Game of the Day" Hackathon 2026 (`redditgameofday2026`)**
-> **100% Native Devvit Web (`splash.html` + `game.html` + Hono Server + Devvit Redis + Daily Cron Scheduler) · Zero External Servers · Zero CDN Dependencies**
+> **100% Native Devvit Web (`splash.html` + `game.html` + Authoritative Hono Server + Devvit Redis + Daily Cron Scheduler) · Zero External Servers · Zero Client-Side Solution Spoilers**
 
 ---
 
 ## Live Product Preview
 
-### 1. The "Deceptively Simple" Timing Trap + Live Subreddit Crash Heatmap
-> Straight rails look obviously right—until both locomotives collide at the crossing on tick 2 (`💥 D3`), incrementing the **live Redis Subreddit Crash Heatmap** (`B3: 5`, `C3: 41`, `C4: 9`). Bend one route upstream by 2 tiles to slip past with a thrilling near-miss!
+### 1. Desktop & Mobile-First Dispatch Yard (`game.html`)
+> Tactile 6×6 railway blueprint with drag-to-lay auto-curving, striped hazard barricades, escalating daily signal mechanics, in-board floating result toast (zero scroll required on `390×760` mobile), and an honest server-verified Collision Heatmap.
 
-![SWITCHYARD Gameplay, Crash Starburst, and Redis Crash Heatmap](./docs/screenshot-gameplay-crash.png)
+![SWITCHYARD Gameplay and Collision Heatmap](./docs/screenshot-gameplay-crash.png)
 
-### 2. Live Inline Reddit Feed Splash (`splash.html`)
-> Renders directly inside the Reddit feed with live animated trains approaching today's deadliest crossing, real-time Redis crash telemetry, and a 1-tap `requestExpandedMode(e, 'game')` launch.
+### 2. Pure CSS Inline Reddit Feed Splash (`splash.html`)
+> Zero-JS-timer GPU CSS animation inside the Reddit feed, showing honest live post telemetry (`0` fake fallback stats) and launching expanded gameplay via `requestExpandedMode(e, 'game')`.
 
 ![SWITCHYARD Inline Reddit Feed Splash Screen](./docs/screenshot-inline-splash.png)
 
 ---
 
-## Why SWITCHYARD Hooks Players in 3 Seconds
+## 5 Escalating Railway Mechanics (3-Second Controls, Deep Emergent Choreography)
 
-Most daily puzzle games rely on word guessing or binary win/fail grids. **SWITCHYARD** turns **the psychology of the near-miss crash** into a 60-second daily Reddit ritual:
+Players only ever **drag across tiles** (or tap to rotate)—yet each daily 3-sector run escalates from a fast 15-second crossing into multi-train co-op choreography:
 
-1. **Zero Tutorial — Instant Cognitive Trap:** Every 6×6 rail yard looks trivially solvable at first glance. Drag straight rails from each colored depot to its matching station (crossings automatically merge into a **Diamond Crossing `┼`**), press **▶ DISPATCH**, and **💥 CRASH!** — both trains arrive at the center crossing on the exact same tick.
-2. **Aha! Moment & 60fps Near-Miss Dopamine:** Add a sleek 2-tile curved detour *upstream* to stagger one train by 2 ticks. Hit **▶ DISPATCH** again — the locomotives glide across the diamond right behind each other (`⚡ NEAR MISS! +40 bonus`) with harmonic Web Audio synth chords.
-3. **3 Escalating Daily Lines (UTC Deterministic):**
-   - **Line 1 · Local Line** (2 trains, 15s warm-up trap)
-   - **Line 2 · Express Line** (2 trains + canyon rock barriers forcing an unconventional chicane)
-   - **Line 3 · Grand Central** (3 simultaneous trains converging across multiple crossings)
-4. **Built Deeply for Reddit Communities:**
-   - **Live Redis Crash Heatmap (`HINCRBY`):** Turns everyone's hilarious first-try crashes into a shared community heat overlay (`"58% of r/... crashed at C3 today"`).
-   - **Spoiler-Free Crash Story Comments (1-Click `asUser`):** Posts your crash-to-victory arc (`Line 1: 💥 → ✅ 🥇`) directly into the Reddit thread—sparking irresistible *"how did you crash there?!"* comment engagement with zero spoilers.
-   - **15-Second Community UGC Trap Builder:** Any Redditor can design a custom 6×6 crossing trap, prove it solvable live via our deterministic simulator (server-side anti-troll verification!), and publish it directly as a **new Interactive Post** (`reddit.submitCustomPost`) with its own independent leaderboard and crash heatmap.
-   - **Zero-Ops Daily Automation:** Built-in Devvit Scheduler (`0 0 * * *`), `onAppInstall` trigger, and Moderator Menu action (`Post Today's Switchyard`).
+1. **Diamond Crossings (`┼`):** Perpendicular rails merge automatically—trains pass straight through, so arrival tick order decides near-miss vs. collision.
+2. **Staggered Departures (`T+1` / `T+2`):** Delayed depots hold their locomotive for `N` ticks before launch, flipping intuitive distance symmetry on its head.
+3. **Cargo Checkpoints (`★`):** Matching locomotives must visit their `★` platform *before* entering their terminal ring.
+4. **Linked Signal Gates (`PAD` → `LOCKED`):** One locomotive must roll across the brass `PAD` sensor on or before the tick another locomotive reaches the `LOCKED` barrier!
+5. **Auto-Flip Mechanical Switches (`FLIP`):** Fixed turntable tiles toggle to their dashed alternate rail *every time a train crosses them*—so arrival order at the switch routes each train onto a different branch.
+
+---
+
+## Built Honesty-First for Reddit Communities (100% Server-Authoritative)
+
+- **Zero Client-Side Spoilers or Score Spoofing:** `solutionTracks` never leave the server (`toPublicLevel` strips all witness routes, and the client bundle never imports the generator). `POST /api/dispatch` re-simulates every submitted rail map on the server, persists attempts and hints in Redis (`sy:prog:{scope}:{user}`) so reloading never resets crash/hint penalties, and computes leaderboard scores 100% server-side.
+- **Honest Collision-Only Heatmap (`hSetNX` + `HINCRBY`):** Empty-board derails never count. Only genuine server-verified train/gate collisions (`COLLISION`, `HEAD_ON`, `GATE_CLOSED`) are recorded—capped atomically at 1 per user per sector so no single user can skew the map.
+- **Post-Bound Daily Puzzles (`postData.dateKey`):** Every scheduled or mod-created post locks its own UTC `dateKey` inside `postData` and Redis (`sy:post_date:{postId}`). Opening Post #335 next week still plays #335 and comments `#335` on that thread.
+- **Real User Attribution (`runAs: 'USER'`):** 1-click spoiler-free comment sharing posts directly from the player's Reddit account (`u/username`) and is generated strictly from server-verified Redis progress.
+- **Moderated, Anti-Trivial UGC Trap Builder:** Logged-in Redditors (rate-limited to 2/day) can design custom traps—the server verifies both that a valid solution exists *and* that naive shortest paths collide/fail before creating a new Interactive Post.
+- **O(1) / O(log N) Redis Scaling:** Uses `ZCARD`, `ZRANK`, `HLEN`, and `HMGET(top10)`—zero unbounded `HGETALL` or `ZRANGE(0, -1)` scans across user tables.
 
 ---
 
@@ -50,93 +55,63 @@ Most daily puzzle games rely on word guessing or binary win/fail grids. **SWITCH
 
 ![SWITCHYARD Devvit Web Architecture](./docs/switchyard-architecture.svg)
 
-### Live Daily Loop & Redis Telemetry Flow
-
 ```mermaid
 sequenceDiagram
-    participant Feed as Reddit Feed (splash.html)
-    participant Game as Expanded Yard (game.html)
-    participant API as Devvit Hono Server (index.cjs)
-    participant Redis as Devvit Redis
-    participant Reddit as Reddit API (asUser / App)
+    participant Feed as Reddit Feed (splash.html · CSS GPU)
+    participant Game as Expanded Yard (game.html · 390px–1440px)
+    participant API as Authoritative Hono Server (index.cjs)
+    participant Redis as Devvit Redis (O(1) / O(log N))
+    participant Reddit as Reddit API (runAs: USER)
 
-    Feed->>API: GET /api/init (day #, deadliest tile, crash rate %)
-    API->>Redis: HGETALL sy:hm:daily:YYYY-MM-DD + ZRANGE leaderboard
-    API-->>Feed: Live crash hook ("71 crashes · Deadliest tile C3")
+    Feed->>API: GET /api/init (reads postData.dateKey)
+    API->>Redis: ZRANGE top10 + HLEN collisions + user progress
+    API-->>Feed: Public levels (0 solutionTracks) + honest live stats
     Feed->>Game: requestExpandedMode(e, 'game')
-    Game->>Game: Drag rails -> ▶ DISPATCH (60fps deterministic tick sim)
-    alt Trains Collide
-        Game->>API: POST /api/crash { coord: "D3" }
-        API->>Redis: HINCRBY sy:hm:{scope} D3 1
-        API-->>Game: Updated Crash Heatmap + social callout
-    else All 3 Lines Clean Dispatch
-        Game->>API: POST /api/complete { totalScore, totalCrashes }
-        API->>Redis: ZADD leaderboard + update consecutive UTC streak
-        API-->>Game: Rank, percentile beaten & streak
-        Game->>API: POST /api/share-comment (1-click spoiler-free card)
-        API->>Reddit: reddit.submitComment (asUser)
-    end
+    Game->>API: POST /api/dispatch { lineIndex, tracks }
+    API->>API: Server re-simulates ticks, switches, gates & checkpoints
+    API->>Redis: Persist attempts/solve + hSetNX verified collision heatmap
+    API-->>Game: Verified result, rank percentile (ZRANK) & streak
+    Game->>API: POST /api/share-comment
+    API->>Reddit: submitComment({ runAs: 'USER' }) with server-built card
 ```
 
 ---
 
-## How the Daily Reset & 365-Day Mathematical Proof Works
+## Procedural Solver & Canonical Uniqueness Proof
 
-- Every day at `00:00 UTC`, `generateDailyBundle(YYYY-MM-DD)` seeds a deterministic Mulberry32 PRNG from the UTC calendar date and selects 3 escalating trap archetypes transformed across 8 dihedral board symmetries (`rotations + mirrors`) plus non-blocking scenic rock formations.
-- **Zero unsolvable puzzles & zero boring puzzles:** Our automated test suite mathematically simulates **all 365 days × 3 lines = 1,095 daily puzzles of 2026**, asserting that:
-  1. Laying the obvious straight rails **ALWAYS triggers a timing `COLLISION`** (`1,095 / 1,095`), AND
-  2. The verified detour solution **ALWAYS achieves `WIN` within `parTracks`** (`1,095 / 1,095`).
-
----
-
-## Tech Stack
-
-- **Platform:** Reddit Devvit Web (`@devvit/web@0.15.6`, `devvit@0.15.6`, `devvit.json` v1 schema)
-- **Frontend:** React 19 + TypeScript + Vite 6 (inline `splash.html` + expanded `game.html`), pure crisp SVG railway canvas, zero-asset Web Audio API synthesizer
-- **Backend:** Hono + `@hono/node-server` bundled to `dist/server/index.cjs` via `esbuild`
-- **Persistence:** Devvit Redis (`ZSET` leaderboards, `HASH` crash heatmaps, `HASH` user streaks, `KV` UGC custom traps)
-- **Testing:** Node 22 native test runner (`node --test`) — zero external test dependencies
+Unlike template-based daily games, `src/shared/daily.ts` uses **seeded procedural rejection-sampling backed by a bounded DFS multi-train path solver (`findCandidatePaths`)**:
+- Every generated sector verifies that naive shortest paths fail (`COLLISION`, `HEAD_ON`, `GATE_CLOSED`, or switch diversion) and computes the minimum-rail winning witness (`parTracks`).
+- **Audited across all 365 days of 2026 (`1,095` sectors) in `npm test`:**
+  - **1,095 / 1,095** sectors mathematically proven solvable within `parTracks` and `budget`
+  - **907 dihedral-unique core station/mechanic configurations** (even modulo all 8 board rotations/reflections *and* ignoring barricades completely!)
+  - **1,094 / 1,095** unique full canonical boards.
 
 ---
 
-## Local Development, Testing & Devvit Deployment
+## Local Development, Testing & Devvit Upload
 
 ```bash
-# 1. Install dependencies
-npm install
+# 1. Clean install (zero parent workspace dependencies)
+npm ci
 
-# 2. Run strict client + server TypeScript checks
+# 2. Strict client + server TypeScript check
 npm run typecheck
 
-# 3. Run all 16 unit, edge-case, Redis API & 365-day mathematical proof tests
+# 3. Run all unit, 365-day canonical variety & red-team anti-cheat tests
 npm test
 
 # 4. Build Devvit client (dist/client) & server bundle (dist/server/index.cjs)
 npm run build
 
-# 5. Play locally in your browser (with seeded in-memory Redis telemetry)
+# 5. Play locally in browser (clean zero-state in-memory Redis)
 npm run dev:local
-# -> Open http://127.0.0.1:4173/splash.html or http://127.0.0.1:4173/game.html
+# -> http://127.0.0.1:4173/splash.html & http://127.0.0.1:4173/game.html
 
-# 6. Upload privately to Reddit Devvit & playtest on your test subreddit (<200 members)
+# 6. Upload privately to Reddit Devvit (do NOT run `devvit publish` during judging)
 npx devvit login
 npx devvit upload
-npx devvit playtest <your_test_subreddit>
+npx devvit install r/<your_public_test_subreddit>
 ```
-
-> **Hackathon Compliance Note:** Per Reddit's Game of the Day Hackathon rules, run `npx devvit upload` (do **not** run `devvit publish` for public directory review during judging) and link your public test subreddit post on Devpost.
-
----
-
-## Automated Test Suite
-
-Run `npm test` to verify **16/16 tests** covering:
-- Every straight, curve, diamond crossing (`┼`), and derail transition
-- Simultaneous same-tile `COLLISION`, opposing `HEAD_ON` edge swap, `DERAIL`, `WRONG_STATION`, and `TIMEOUT_LOOP` edge cases
-- Tight `NEAR-MISS` detection and deterministic Gold/Silver/Bronze scoring
-- **365-day × 3-line (1,095 puzzles) mathematical proof** of both trap collision and verified solvability
-- Anti-troll UGC custom trap validator (rejects unsolvable/malformed maps server-side)
-- Redis Crash Heatmap `HINCRBY`, consecutive-day & skipped-day streak rollovers, same-day replay high-score retention, spoiler-free comment fallback, Devvit internal endpoints (mod menu, install trigger, daily cron), and `devvit.json` manifest compliance.
 
 ---
 

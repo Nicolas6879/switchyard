@@ -2,48 +2,33 @@ import { serve } from '@hono/node-server';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getUtcDateKey } from '../shared/daily.ts';
 import { createApp } from './app.ts';
-import { MemoryRedis } from './store.ts';
+import { MemoryRedis, type PostDataPayload } from './store.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDir = path.resolve(__dirname, '../../dist/client');
 
+// Clean, honest zero-state local store (no fake pre-seeded crash stats!)
 const mem = new MemoryRedis();
-const today = getUtcDateKey();
-const scope = `daily:${today}`;
-
-// Seed realistic subreddit telemetry for local QA & demo preview
-await mem.hSet(`sy:hm:${scope}`, { C3: '41', D3: '14', C4: '9', B3: '5' });
-await mem.hSet(`sy:uc:${scope}`, {
-  metro_architect: '1',
-  rail_ninja99: '2',
-  signal_witch: '0',
-  loop_builder: '3',
-  switch_owl: '1',
-});
-await mem.zAdd(
-  `sy:lb:${scope}`,
-  { member: 'signal_witch', score: 2940 },
-  { member: 'metro_architect', score: 2815 },
-  { member: 'switch_owl', score: 2740 },
-  { member: 'rail_ninja99', score: 2590 },
-  { member: 'loop_builder', score: 2410 }
-);
-
+const postDataStore = new Map<string, PostDataPayload>();
 let commentSeq = 1;
 let postSeq = 1;
 
 const app = createApp({
   redis: mem,
   reddit: {
-    getCurrentUsername: async () => 'u_nicolas_dev',
+    getCurrentUsername: async () => process.env.LOCAL_USER ?? 'nicolas_dev',
     submitComment: async () => ({ id: `t1_local_${commentSeq++}` }),
-    submitCustomPost: async () => ({ id: `t3_local_${postSeq++}` }),
+    submitCustomPost: async ({ postData }) => {
+      const id = `t3_local_${postSeq++}`;
+      if (postData) postDataStore.set(id, postData);
+      return { id };
+    },
   },
   getContext: () => ({
     postId: 't3_switchyard_local',
     subredditName: 'SwitchyardDaily',
+    postData: postDataStore.get('t3_switchyard_local'),
   }),
 });
 
@@ -69,5 +54,5 @@ app.get('*', (c) => {
 });
 
 const port = Number(process.env.PORT ?? 4173);
-console.log(`SWITCHYARD local preview running at http://127.0.0.1:${port}/game.html (and /splash.html)`);
+console.log(`SWITCHYARD v2 local server running at http://127.0.0.1:${port}/game.html (and /splash.html)`);
 serve({ fetch: app.fetch, port });
