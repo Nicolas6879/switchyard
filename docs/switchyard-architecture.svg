@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600">
+  <defs>
+    <style>
+      .bg { fill: #F6F2E9; }
+      .card { fill: #FFFFFF; stroke: #DDD5C5; stroke-width: 1.5; }
+      .navy { fill: #16233B; }
+      .title { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; font-weight: 700; fill: #16233B; }
+      .sub { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif; font-weight: 500; fill: #53627A; }
+      .mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-weight: 600; }
+      .mono-r { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-weight: 400; }
+      .arr { stroke: #16233B; stroke-width: 2; fill: none; }
+      .arr-r { stroke: #E04A2F; stroke-width: 2.2; fill: none; }
+    </style>
+    <marker id="m1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#16233B" />
+    </marker>
+    <marker id="m2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#E04A2F" />
+    </marker>
+  </defs>
+
+  <rect class="bg" width="1200" height="600" rx="16" />
+
+  <!-- Top Header -->
+  <rect class="navy" x="0" y="0" width="1200" height="68" rx="16" />
+  <rect class="navy" x="0" y="34" width="1200" height="34" />
+  <g transform="translate(24, 15) scale(0.3)">
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="#1E3050" stroke="#F5B82E" stroke-width="5" />
+    <path d="M 22 30 C 44 30, 50 50, 64 64 C 78 78, 84 98, 106 98" fill="none" stroke="#3898FF" stroke-width="14" stroke-linecap="round" />
+    <path d="M 22 98 C 44 98, 50 78, 64 64 C 78 50, 84 30, 106 30" fill="none" stroke="#E04A2F" stroke-width="14" stroke-linecap="round" />
+    <polygon points="64,44 84,64 64,84 44,64" fill="#F5B82E" />
+  </g>
+  <text x="74" y="36" class="title" font-size="19" fill="#F6F2E9">SWITCHYARD — Devvit Web Architecture</text>
+  <text x="74" y="53" class="mono-r" font-size="11" fill="#A9B7CF">INLINE SPLASH · 60FPS RAIL ENGINE · REDIS CRASH HEATMAP · UGC TRAP BUILDER</text>
+  <rect x="968" y="20" width="204" height="28" rx="14" fill="#233454" stroke="#3D5278" />
+  <circle cx="986" cy="34" r="4.5" fill="#F5B82E" />
+  <text x="999" y="38" class="mono" font-size="11" fill="#F6F2E9">Reddit Devvit Web v0.15</text>
+
+  <!-- Column Headers -->
+  <text x="40" y="106" class="mono" font-size="11" fill="#E04A2F">01 · REDDIT INTERACTIVE POST (CLIENT)</text>
+  <text x="424" y="106" class="mono" font-size="11" fill="#E04A2F">02 · DETERMINISTIC RAIL ENGINE</text>
+  <text x="826" y="106" class="mono" font-size="11" fill="#E04A2F">03 · DEVVIT SERVER + REDIS</text>
+
+  <!-- Col 1 -->
+  <rect class="card" x="40" y="122" width="320" height="106" rx="10" />
+  <rect x="40" y="122" width="5" height="106" rx="2" fill="#E04A2F" />
+  <text x="60" y="148" class="title" font-size="15">Inline Feed Splash (splash.html)</text>
+  <text x="60" y="168" class="sub" font-size="12">Live animated crossing preview + subreddit</text>
+  <text x="60" y="185" class="sub" font-size="12">crash hook ("68% crashed at C3 today")</text>
+  <text x="60" y="210" class="mono-r" font-size="10.5" fill="#E04A2F">requestExpandedMode(e, 'game')</text>
+
+  <rect class="card" x="40" y="248" width="320" height="122" rx="10" />
+  <rect x="40" y="248" width="5" height="122" rx="2" fill="#1D6FD8" />
+  <text x="60" y="274" class="title" font-size="15">Expanded Game UI (game.html)</text>
+  <text x="60" y="294" class="sub" font-size="12">6x6 tactile SVG rail board · 3 daily lines</text>
+  <text x="60" y="311" class="sub" font-size="12">60fps trains · crash sparks · Web Audio synth</text>
+  <text x="60" y="328" class="sub" font-size="12">Crash Heatmap overlay &amp; 1-click comment share</text>
+  <text x="60" y="352" class="mono-r" font-size="10.5" fill="#1D6FD8">React 19 + Vite · 100% bundled (0 CDN)</text>
+
+  <rect class="card" x="40" y="390" width="320" height="110" rx="10" />
+  <rect x="40" y="390" width="5" height="110" rx="2" fill="#F5B82E" />
+  <text x="60" y="416" class="title" font-size="15">UGC Trap Builder ("Stump r/...")</text>
+  <text x="60" y="436" class="sub" font-size="12">Paint custom stations &amp; obstacles in 15s</text>
+  <text x="60" y="453" class="sub" font-size="12">Verified solvable before publishing post</text>
+  <text x="60" y="478" class="mono-r" font-size="10.5" fill="#9A6B00">POST /api/ugc/publish -&gt; submitCustomPost</text>
+
+  <!-- Col 2 -->
+  <rect class="card" x="424" y="122" width="336" height="168" rx="10" />
+  <rect x="424" y="122" width="336" height="5" rx="2" fill="#16233B" />
+  <text x="444" y="152" class="title" font-size="15">Tick-Exact Rail &amp; Collision Simulator</text>
+  <text x="444" y="174" class="sub" font-size="12">Shared pure TypeScript (src/shared/engine.ts)</text>
+  <text x="444" y="198" class="mono-r" font-size="11" fill="#16233B">• Tracks: straight, 4 curves, cross (+), blocks</text>
+  <text x="444" y="218" class="mono-r" font-size="11" fill="#E04A2F">• Collisions: same-tile, head-on swap, derail</text>
+  <text x="444" y="238" class="mono-r" font-size="11" fill="#0D7A56">• Near-Miss Detector: 1-tick crossing margin</text>
+  <text x="444" y="258" class="mono-r" font-size="11" fill="#1D6FD8">• Score: 1000 base - track budget - crash penalty</text>
+
+  <rect class="card" x="424" y="310" width="336" height="190" rx="10" />
+  <rect x="424" y="310" width="336" height="5" rx="2" fill="#E04A2F" />
+  <text x="444" y="340" class="title" font-size="15">UTC Daily Generator &amp; Trap Verifier</text>
+  <text x="444" y="362" class="sub" font-size="12">365+ guaranteed-solvable daily 3-line sets</text>
+  <text x="444" y="386" class="mono-r" font-size="11" fill="#16233B">• Seeded PRNG by YYYY-MM-DD (UTC)</text>
+  <text x="444" y="406" class="mono-r" font-size="11" fill="#E04A2F">• Engineered Trap: obvious straight path crashes!</text>
+  <text x="444" y="426" class="mono-r" font-size="11" fill="#0D7A56">• Verified Detour Solution + exact Par tracks</text>
+  <text x="444" y="446" class="mono-r" font-size="11" fill="#1D6FD8">• Spoiler-free crash-story card generator</text>
+  <text x="444" y="468" class="mono-r" font-size="10.5" fill="#53627A">Zero external APIs · Tested across 365 UTC days</text>
+
+  <!-- Col 3 -->
+  <rect class="card" x="826" y="122" width="334" height="122" rx="10" />
+  <rect x="826" y="122" width="5" height="122" rx="2" fill="#E04A2F" />
+  <text x="846" y="148" class="title" font-size="15">Devvit Redis Telemetry &amp; Streaks</text>
+  <text x="846" y="168" class="sub" font-size="12">Subreddit Top-10 ZSET leaderboard</text>
+  <text x="846" y="186" class="sub" font-size="12">Live Crash Heatmap HASH (tile -&gt; crashes)</text>
+  <text x="846" y="204" class="sub" font-size="12">Personal daily streaks &amp; percentile beats</text>
+  <text x="846" y="228" class="mono-r" font-size="10.5" fill="#E04A2F">ZADD · ZRANGE · HINCRBY · HGETALL</text>
+
+  <rect class="card" x="826" y="264" width="334" height="114" rx="10" />
+  <rect x="826" y="264" width="5" height="114" rx="2" fill="#16233B" />
+  <text x="846" y="290" class="title" font-size="15">Native Reddit API Integration</text>
+  <text x="846" y="310" class="sub" font-size="12">Real username + Snoovatar avatar</text>
+  <text x="846" y="328" class="sub" font-size="12">1-click spoiler-free comment (asUser)</text>
+  <text x="846" y="346" class="sub" font-size="12">UGC Interactive Post publishing</text>
+  <text x="846" y="366" class="mono-r" font-size="10.5" fill="#16233B">reddit.submitComment · submitCustomPost</text>
+
+  <rect class="card" x="826" y="398" width="334" height="102" rx="10" />
+  <rect x="826" y="398" width="5" height="102" rx="2" fill="#0D7A56" />
+  <text x="846" y="424" class="title" font-size="15">Daily Scheduler &amp; Mod Menu</text>
+  <text x="846" y="444" class="sub" font-size="12">Auto-posts Daily Dispatch at 00:00 UTC</text>
+  <text x="846" y="462" class="sub" font-size="12">onAppInstall trigger + mod menu action</text>
+  <text x="846" y="484" class="mono-r" font-size="10.5" fill="#0D7A56">cron: "0 0 * * *" · Hono server</text>
+
+  <!-- Arrows -->
+  <path class="arr-r" d="M 360 175 H 420" marker-end="url(#m2)" />
+  <path class="arr" d="M 360 305 H 420" marker-end="url(#m1)" />
+  <path class="arr" d="M 360 445 H 420" marker-end="url(#m1)" />
+  <path class="arr-r" d="M 760 185 H 822" marker-end="url(#m2)" />
+  <path class="arr" d="M 760 325 H 822" marker-end="url(#m1)" />
+  <path class="arr" d="M 760 445 H 822" marker-end="url(#m1)" />
+
+  <!-- Footer Strip -->
+  <text x="40" y="566" class="mono-r" font-size="11.5" fill="#53627A">SWITCHYARD DAILY · BUILT FOR REDDIT'S GAME OF THE DAY HACKATHON 2026 · ZERO EXTERNAL SERVERS · 100% NATIVE DEVVIT WEB</text>
+</svg>

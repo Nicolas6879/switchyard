@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 112" width="540" height="112" role="img" aria-label="SWITCHYARD — Daily Rail Timing Puzzle for Reddit">
+  <defs>
+    <linearGradient id="syBgL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3050" />
+      <stop offset="100%" stop-color="#0F192B" />
+    </linearGradient>
+    <linearGradient id="syRedL" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E04A2F" />
+      <stop offset="100%" stop-color="#FF7457" />
+    </linearGradient>
+    <linearGradient id="syBlueL" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3898FF" />
+      <stop offset="100%" stop-color="#1A65D6" />
+    </linearGradient>
+  </defs>
+
+  <!-- Signature Emblem -->
+  <g transform="translate(8, 8) scale(0.75)">
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#syBgL)" stroke="#F5B82E" stroke-opacity="0.45" stroke-width="3" />
+    <path d="M 22 30 C 44 30, 50 50, 64 64 C 78 78, 84 98, 106 98" fill="none" stroke="url(#syBlueL)" stroke-width="11" stroke-linecap="round" />
+    <path d="M 22 98 C 44 98, 50 78, 64 64 C 78 50, 84 30, 106 30" fill="none" stroke="url(#syRedL)" stroke-width="11" stroke-linecap="round" />
+    <polygon points="64,46 82,64 64,82 46,64" fill="#0F192B" stroke="#F5B82E" stroke-width="3.2" />
+    <polygon points="64,54 74,64 64,74 54,64" fill="#F5B82E" />
+    <circle cx="24" cy="98" r="6" fill="#E04A2F" stroke="#F6F2E9" stroke-width="2.2" />
+    <circle cx="104" cy="30" r="6" fill="#F6F2E9" stroke="#E04A2F" stroke-width="2.5" />
+    <circle cx="24" cy="30" r="6" fill="#3898FF" stroke="#F6F2E9" stroke-width="2.2" />
+    <circle cx="104" cy="98" r="6" fill="#F6F2E9" stroke="#1A65D6" stroke-width="2.5" />
+  </g>
+
+  <!-- Wordmark -->
+  <text x="122" y="54" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif" font-weight="800" font-size="38" letter-spacing="1.5" fill="#16233B">SWITCH<tspan fill="#E04A2F">YARD</tspan></text>
+  <rect x="386" y="25" width="74" height="24" rx="12" fill="#16233B" />
+  <text x="423" y="41" text-anchor="middle" font-family="ui-monospace, Consolas, monospace" font-weight="700" font-size="11.5" fill="#F5B82E">DAILY</text>
+  <text x="124" y="80" font-family="ui-monospace, Consolas, monospace" font-weight="600" font-size="12.5" fill="#4A5A75">REDDIT DEVVIT WEB · NEAR-MISS RAIL TIMING · REDIS CRASH HEATMAP</text>
+</svg>

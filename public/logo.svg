@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="SWITCHYARD Emblem">
+  <defs>
+    <linearGradient id="syBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3050" />
+      <stop offset="100%" stop-color="#0F192B" />
+    </linearGradient>
+    <linearGradient id="syRed" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E04A2F" />
+      <stop offset="100%" stop-color="#FF7457" />
+    </linearGradient>
+    <linearGradient id="syBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3898FF" />
+      <stop offset="100%" stop-color="#1A65D6" />
+    </linearGradient>
+  </defs>
+
+  <!-- Chamfered Railway Dispatch Badge -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#syBg)" stroke="#F6F2E9" stroke-opacity="0.22" stroke-width="2.5" />
+  <!-- Subtle Blueprint Grid -->
+  <path d="M 34 18 V 110 M 64 18 V 110 M 94 18 V 110 M 18 34 H 110 M 18 64 H 110 M 18 94 H 110" stroke="#F6F2E9" stroke-opacity="0.06" stroke-width="1.2" />
+
+  <!-- Track Tie Crossties (Sleepers) -->
+  <g stroke="#F6F2E9" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round">
+    <line x1="25" y1="86" x2="36" y2="97" />
+    <line x1="40" y1="71" x2="51" y2="82" />
+    <line x1="77" y1="34" x2="88" y2="45" />
+    <line x1="92" y1="19" x2="103" y2="30" />
+    <line x1="25" y1="42" x2="36" y2="31" />
+    <line x1="40" y1="57" x2="51" y2="46" />
+    <line x1="77" y1="94" x2="88" y2="83" />
+    <line x1="92" y1="109" x2="103" y2="98" />
+  </g>
+
+  <!-- Blue Express Track (NW -> SE Curve-Switch) -->
+  <path d="M 22 30 C 44 30, 50 50, 64 64 C 78 78, 84 98, 106 98" fill="none" stroke="url(#syBlue)" stroke-width="11" stroke-linecap="round" />
+  <path d="M 22 30 C 44 30, 50 50, 64 64 C 78 78, 84 98, 106 98" fill="none" stroke="#E8F3FF" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round" stroke-opacity="0.7" />
+
+  <!-- Vermilion Express Track (SW -> NE) -->
+  <path d="M 22 98 C 44 98, 50 78, 64 64 C 78 50, 84 30, 106 30" fill="none" stroke="url(#syRed)" stroke-width="11" stroke-linecap="round" />
+  <path d="M 22 98 C 44 98, 50 78, 64 64 C 78 50, 84 30, 106 30" fill="none" stroke="#FFF1EC" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round" stroke-opacity="0.75" />
+
+  <!-- Precision Diamond Crossing Junction + Brass Near-Miss Spark -->
+  <polygon points="64,46 82,64 64,82 46,64" fill="#0F192B" stroke="#F5B82E" stroke-width="3.2" />
+  <polygon points="64,54 74,64 64,74 54,64" fill="#F5B82E" />
+  <circle cx="64" cy="64" r="3.2" fill="#0F192B" />
+
+  <!-- Locomotive Endpoint Nodes -->
+  <circle cx="24" cy="98" r="6" fill="#E04A2F" stroke="#F6F2E9" stroke-width="2.2" />
+  <circle cx="104" cy="30" r="6" fill="#F6F2E9" stroke="#E04A2F" stroke-width="2.5" />
+  <circle cx="24" cy="30" r="6" fill="#3898FF" stroke="#F6F2E9" stroke-width="2.2" />
+  <circle cx="104" cy="98" r="6" fill="#F6F2E9" stroke="#1A65D6" stroke-width="2.5" />
+</svg>
